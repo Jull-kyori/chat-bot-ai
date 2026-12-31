@@ -125,6 +125,11 @@ body {
   box-shadow: 0 24px 76px -30px color-mix(in srgb, var(--accent-coral) 38%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent-coral) 8%, transparent);
 }
 
+.chat-composer textarea:focus,
+.chat-composer textarea:focus-visible {
+  outline: none;
+}
+
 .chat-shell button {
   -webkit-tap-highlight-color: transparent;
 }
