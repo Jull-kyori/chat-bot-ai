@@ -270,6 +270,108 @@ export function describeToolCall(
   }
 }
 
+function decodeXmlTag(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function searchGoogleNewsRss(query: string): Promise<string[]> {
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=id&gl=ID&ceid=ID:id`;
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      "User-Agent": "VerapritygurlAI-Agent/1.0",
+      Accept: "application/rss+xml, application/xml, text/xml",
+    },
+  });
+  if (!res.ok) return [];
+  const xml = await res.text();
+  const items = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)).slice(0, 6);
+
+  return items
+    .map((match) => {
+      const block = match[1];
+      const titleMatch = /<title>([\s\S]*?)<\/title>/i.exec(block);
+      const linkMatch = /<link>([\s\S]*?)<\/link>/i.exec(block);
+      const dateMatch = /<pubDate>([\s\S]*?)<\/pubDate>/i.exec(block);
+      const sourceMatch = /<source[^>]*>([\s\S]*?)<\/source>/i.exec(block);
+
+      const title = titleMatch ? decodeXmlTag(titleMatch[1]) : "";
+      const link = linkMatch ? decodeXmlTag(linkMatch[1]) : "";
+      const date = dateMatch ? decodeXmlTag(dateMatch[1]) : "";
+      const source = sourceMatch ? decodeXmlTag(sourceMatch[1]) : "";
+
+      if (!title) return "";
+      const meta = [source, date].filter(Boolean).join(" | ");
+      return `${title}${meta ? ` (${meta})` : ""}${link ? `\n   ${link}` : ""}`;
+    })
+    .filter(Boolean);
+}
+
+async function searchWikipediaId(query: string): Promise<string[]> {
+  const url = `https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=4&format=json`;
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      "User-Agent": "VerapritygurlAI-Agent/1.0 (https://mygwe.my.id)",
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    query?: { search?: Array<{ title?: string; snippet?: string }> };
+  };
+  const hits = data.query?.search ?? [];
+  return hits
+    .filter((hit) => hit.title)
+    .map((hit) => {
+      const title = hit.title ?? "";
+      const snippet = stripHtmlToText(hit.snippet ?? "");
+      const pageUrl = `https://id.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+      return `${title}\n   ${snippet}\n   ${pageUrl}`;
+    });
+}
+
+async function searchWebWithFallbacks(
+  query: string
+): Promise<{ ok: boolean; output: string; detail?: string }> {
+  const newsResults = await searchGoogleNewsRss(query).catch(() => []);
+  if (newsResults.length > 0) {
+    return {
+      ok: true,
+      output: `Berita & hasil terbaru untuk "${query}":\n\n${newsResults
+        .map((line, i) => `${i + 1}. ${line}`)
+        .join("\n\n")}`,
+      detail: `${newsResults.length} berita ditemukan`,
+    };
+  }
+
+  const wikiResults = await searchWikipediaId(query).catch(() => []);
+  if (wikiResults.length > 0) {
+    return {
+      ok: true,
+      output: `Referensi Wikipedia Indonesia untuk "${query}":\n\n${wikiResults
+        .map((line, i) => `${i + 1}. ${line}`)
+        .join("\n\n")}`,
+      detail: `${wikiResults.length} referensi`,
+    };
+  }
+
+  return {
+    ok: false,
+    output:
+      "Tidak ada hasil pencarian yang bisa diambil saat ini dari sumber berita maupun Wikipedia.",
+  };
+}
+
 export async function executeAgentTool(
   name: string,
   args: Record<string, unknown>,
@@ -333,43 +435,7 @@ export async function executeAgentTool(
       case "search_web": {
         const query = String(args.query ?? "").trim();
         if (!query) return { ok: false, output: "Kata kunci pencarian kosong." };
-
-        const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
-        const res = await fetch(url, {
-          signal: AbortSignal.timeout(6000),
-          headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; VerapritygurlAI-Agent/1.0)",
-            Accept: "text/html",
-          },
-        });
-        if (!res.ok) {
-          return { ok: false, output: `Pencarian web gagal (status ${res.status}).` };
-        }
-        const html = await res.text();
-        const matches = Array.from(
-          html.matchAll(
-            /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi
-          )
-        ).slice(0, 5);
-
-        if (matches.length === 0) {
-          return {
-            ok: false,
-            output: "Tidak ditemukan hasil web yang bisa dibaca (mungkin dibatasi sementara).",
-          };
-        }
-
-        const results = matches.map((match, idx) => {
-          const href = match[1].replace(/&amp;/g, "&");
-          const title = stripHtmlToText(match[2]);
-          const snippet = stripHtmlToText(match[3]);
-          return `${idx + 1}. ${title}\n   ${snippet}\n   (${href})`;
-        });
-        return {
-          ok: true,
-          output: `Hasil pencarian untuk "${query}":\n\n${results.join("\n\n")}`,
-          detail: `${matches.length} hasil`,
-        };
+        return await searchWebWithFallbacks(query);
       }
 
       case "search_chats": {
