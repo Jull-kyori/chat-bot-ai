@@ -46,8 +46,8 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
   const { width, dragging, handleProps } = useResizableWidth({
     key: "namabot-preview-panel-width",
     side: "left",
-    defaultWidth: 640,
-    min: 380,
+    defaultWidth: 560,
+    min: 360,
     max: 1100,
   });
 

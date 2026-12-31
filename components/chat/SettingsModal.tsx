@@ -102,8 +102,8 @@ export function SettingsModal({
   };
 
   const handleResetLayout = () => {
-    writeStoredWidth("namabot-sidebar-width", 340);
-    writeStoredWidth("namabot-preview-panel-width", 640);
+    writeStoredWidth("namabot-sidebar-width", 280);
+    writeStoredWidth("namabot-preview-panel-width", 560);
     showNotice("Lebar sidebar & panel pratinjau dikembalikan ke default.");
   };
 
@@ -118,8 +118,8 @@ export function SettingsModal({
     } catch {
       // abaikan
     }
-    writeStoredWidth("namabot-sidebar-width", 340);
-    writeStoredWidth("namabot-preview-panel-width", 640);
+    writeStoredWidth("namabot-sidebar-width", 280);
+    writeStoredWidth("namabot-preview-panel-width", 560);
     onChangeTheme("dark");
     setDefaultModel(DEFAULT_MODEL_ID);
     showNotice("Preferensi lokal browser berhasil dibersihkan.");
@@ -332,7 +332,7 @@ export function SettingsModal({
                               Reset ukuran panel
                             </p>
                             <p className="mt-0.5 text-[11px] text-text-muted">
-                              Kembalikan lebar sidebar kiri (340px) dan panel pratinjau kanan (640px).
+                              Kembalikan lebar sidebar kiri (280px) dan panel pratinjau kanan (560px).
                             </p>
                           </div>
                           <button

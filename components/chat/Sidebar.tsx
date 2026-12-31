@@ -152,9 +152,9 @@ export function Sidebar({
   } = useResizableWidth({
     key: "namabot-sidebar-width",
     side: "right",
-    defaultWidth: 340,
-    min: 260,
-    max: 460,
+    defaultWidth: 280,
+    min: 240,
+    max: 440,
   });
 
   useEffect(() => {
