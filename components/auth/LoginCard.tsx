@@ -4,6 +4,7 @@ import { FormEvent, PointerEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Sparkles } from "lucide-react";
 import { OAuthButton } from "@/components/auth/OAuthButton";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ export function LoginCard() {
     demo: false,
   });
 
-  const [mode, setMode] = useState<EmailMode>("login");
+  const [mode, setMode] = useState<EmailMode | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -110,7 +111,7 @@ export function LoginCard() {
   }, []);
 
   const switchMode = (next: EmailMode) => {
-    setMode(next);
+    setMode((prev) => (prev === next ? null : next));
     setError(null);
     setNotice(null);
   };
@@ -292,8 +293,8 @@ export function LoginCard() {
       </div>
 
       <div
-        className="seg-control mb-3 text-xs"
-        data-active={mode}
+        className="seg-control text-xs"
+        data-active={mode ?? "none"}
         role="tablist"
         aria-label="Pilih mode akun"
       >
@@ -318,76 +319,93 @@ export function LoginCard() {
         ))}
       </div>
 
-      <form onSubmit={handleEmailSubmit} noValidate className="flex min-h-[212px] flex-col gap-2.5">
-        {mode === "register" && (
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nama (opsional)"
-            aria-label="Nama"
-            autoComplete="name"
-            maxLength={60}
-            disabled={loadingAction !== null}
-            className={inputClass}
-          />
+      <AnimatePresence initial={false}>
+        {mode !== null && (
+          <motion.div
+            key="email-form-panel"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <form
+              onSubmit={handleEmailSubmit}
+              noValidate
+              className="mt-3 flex flex-col gap-2.5"
+            >
+              {mode === "register" && (
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nama (opsional)"
+                  aria-label="Nama"
+                  autoComplete="name"
+                  maxLength={60}
+                  disabled={loadingAction !== null}
+                  className={inputClass}
+                />
+              )}
+
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="Masukkan email Anda"
+                aria-label="Masukkan email Anda"
+                autoComplete="email"
+                disabled={loadingAction !== null}
+                className={inputClass}
+              />
+
+              <div>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder={
+                    mode === "register"
+                      ? `Buat password (min. ${MIN_PASSWORD_LENGTH} karakter)`
+                      : "Masukkan password Anda"
+                  }
+                  aria-label="Password"
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  disabled={loadingAction !== null}
+                  className={inputClass}
+                />
+                {error && (
+                  <p className="mt-1.5 text-left text-xs text-red-400" role="alert">
+                    {error}
+                  </p>
+                )}
+                {notice && !error && (
+                  <p className="mt-1.5 text-left text-xs text-emerald-400" role="status">
+                    {notice}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loadingAction !== null}
+                className={primaryButtonClass}
+              >
+                {loadingAction === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>
+                  {mode === "login" ? "Masuk dengan email" : "Daftar & Masuk"}
+                </span>
+              </button>
+            </form>
+          </motion.div>
         )}
-
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (error) setError(null);
-          }}
-          placeholder="Masukkan email Anda"
-          aria-label="Masukkan email Anda"
-          autoComplete="email"
-          disabled={loadingAction !== null}
-          className={inputClass}
-        />
-
-        <div>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder={
-              mode === "register"
-                ? `Buat password (min. ${MIN_PASSWORD_LENGTH} karakter)`
-                : "Masukkan password Anda"
-            }
-            aria-label="Password"
-            autoComplete={mode === "register" ? "new-password" : "current-password"}
-            disabled={loadingAction !== null}
-            className={inputClass}
-          />
-          {error && (
-            <p className="mt-1.5 text-left text-xs text-red-400" role="alert">
-              {error}
-            </p>
-          )}
-          {notice && !error && (
-            <p className="mt-1.5 text-left text-xs text-emerald-400" role="status">
-              {notice}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={loadingAction !== null}
-          className={cn(primaryButtonClass, "mt-auto")}
-        >
-          {loadingAction === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
-          <span>
-            {mode === "login" ? "Masuk dengan email" : "Daftar & Masuk"}
-          </span>
-        </button>
-      </form>
+      </AnimatePresence>
 
       <p className="mt-3 text-center text-[11px] leading-snug text-text-muted">
         Dengan melanjutkan, Anda menyatakan telah mengetahui{" "}
