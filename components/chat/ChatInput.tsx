@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, KeyboardEvent, useRef, useState } from "react";
+import { ChangeEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
@@ -63,7 +63,19 @@ export function ChatInput({
   onPreviewAttachment,
   placeholder = "Bagaimana saya bisa membantu Anda hari ini?",
 }: ChatInputProps) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const pending = window.sessionStorage.getItem("namabot-pending-prompt");
+      if (pending) {
+        window.sessionStorage.removeItem("namabot-pending-prompt");
+        return pending;
+      }
+    } catch {
+      // abaikan
+    }
+    return "";
+  });
   const [mode, setMode] = useState<InteractionMode>("chat");
   const [reasoning, setReasoning] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<string>(() => {
@@ -95,6 +107,16 @@ export function ChatInput({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   };
+
+  useEffect(() => {
+    if (value && textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+      textareaRef.current.focus();
+    }
+    // Hanya jalankan sekali saat mount untuk prompt bawaan dari Proyek/Artefak/Code/Plugin
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmit = () => {
     const trimmed = value.trim();
