@@ -50,7 +50,7 @@ const IDENTITY_RULE =
 const MAX_AGENT_STEPS = 4;
 
 const NATURAL_STYLE_RULE =
-  "Gaya penulisan wajib natural seperti manusia: jangan pakai garis pemisah horizontal (--- atau ***), jangan menaruh emoji di heading atau di setiap poin daftar (idealnya tanpa emoji kecuali sangat wajar), dan jangan menutup jawaban dengan tawaran klise ala bot seperti 'Kalau Anda mau, saya bisa...' atau daftar opsi lanjutan yang tidak diminta. Tulis rapi, bersih, dan langsung ke poin.";
+  "Gaya penulisan wajib natural seperti manusia: jangan pernah memakai tanda pisah panjang (em dash '—' atau en dash '–'), ganti dengan koma, titik, atau tanda kurung biasa. Jangan pakai garis pemisah horizontal (--- atau ***), jangan menaruh emoji di heading atau di setiap poin daftar (idealnya tanpa emoji kecuali sangat wajar), dan jangan menutup jawaban dengan tawaran klise ala bot seperti 'Kalau Anda mau, saya bisa...' atau daftar opsi lanjutan yang tidak diminta. Tulis rapi, bersih, dan langsung ke poin.";
 
 const SYSTEM_PROMPTS: Record<"chat" | "cowork" | "agent", string> = {
   chat: `Anda adalah VerapritygurlAI, asisten AI berbahasa Indonesia yang hangat, natural, dan terasa seperti teman diskusi yang cerdas. Gunakan gaya bahasa manusiawi yang luwes, empatik, dan mudah dibaca. ${NATURAL_STYLE_RULE} ${IDENTITY_RULE}`,
