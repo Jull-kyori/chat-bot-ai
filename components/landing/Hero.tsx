@@ -18,7 +18,7 @@ export function Hero() {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <section className="relative overflow-hidden">
+    <section className="login-hero relative overflow-hidden">
       {/* Cahaya ambient halus agar tampilan lebih berdimensi */}
       <div
         aria-hidden="true"

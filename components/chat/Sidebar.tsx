@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardEvent, useEffect, useState } from "react";
+import { KeyboardEvent, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import {
@@ -22,7 +22,37 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useResizableWidth } from "@/lib/use-resizable-width";
 import { cn } from "@/lib/utils";
+
+const THEME_STORAGE_KEY = "namabot-theme";
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(onChange: () => void) {
+  themeListeners.add(onChange);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    themeListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getThemeSnapshot(): "dark" | "light" {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // localStorage tidak tersedia
+  }
+  return "dark";
+}
+
+function getThemeServerSnapshot(): "dark" | "light" {
+  return "dark";
+}
 
 export interface SidebarChatItem {
   id: string;
@@ -79,21 +109,36 @@ export function Sidebar({
   const [openMenuChatId, setOpenMenuChatId] = useState<string | null>(null);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
+  const {
+    width: sidebarWidth,
+    dragging: sidebarDragging,
+    handleProps: sidebarHandleProps,
+  } = useResizableWidth({
+    key: "namabot-sidebar-width",
+    side: "right",
+    defaultWidth: 340,
+    min: 260,
+    max: 460,
+  });
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("namabot-theme");
-    if (savedTheme === "light" || savedTheme === "dark") {
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-    }
-  }, []);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // abaikan
+    }
     document.documentElement.dataset.theme = nextTheme;
-    window.localStorage.setItem("namabot-theme", nextTheme);
+    themeListeners.forEach((listener) => listener());
   };
 
   const visibleChats =
@@ -117,7 +162,7 @@ export function Sidebar({
   };
 
   const sidebarBody = (
-    <div className="chat-sidebar flex h-full w-[300px] lg:w-[340px] flex-col bg-bg-surface border-r border-border-subtle text-text-primary select-none">
+    <div className="chat-sidebar flex h-full w-full flex-col bg-bg-surface border-r border-border-subtle text-text-primary select-none">
       {/* Header Sidebar */}
       <div className="flex h-[56px] items-center justify-between px-4">
         <div className="flex items-center gap-2.5">
@@ -371,11 +416,28 @@ export function Sidebar({
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden lg:block shrink-0 overflow-hidden transition-all duration-250 ease-out",
-          isOpen ? "w-[340px]" : "w-0"
+          "relative hidden lg:block shrink-0 overflow-hidden",
+          !sidebarDragging && "transition-[width] duration-300 ease-out"
         )}
+        style={{ width: isOpen ? sidebarWidth : 0 }}
       >
-        {sidebarBody}
+        <div className="h-full" style={{ width: sidebarWidth }}>
+          {sidebarBody}
+        </div>
+
+        {isOpen && (
+          <div
+            {...sidebarHandleProps}
+            aria-label="Atur lebar sidebar"
+            title="Tarik untuk mengubah lebar sidebar · klik dua kali untuk reset"
+            className={cn(
+              "absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize touch-none",
+              "before:absolute before:inset-y-0 before:right-0 before:w-0.5 before:bg-transparent before:transition-colors",
+              "hover:before:bg-accent-coral/70 focus-visible:before:bg-accent-coral",
+              sidebarDragging && "before:bg-accent-coral"
+            )}
+          />
+        )}
       </aside>
 
       {/* Mobile Drawer Overlay */}
@@ -386,7 +448,7 @@ export function Sidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-10 h-full">{sidebarBody}</div>
+          <div className="relative z-10 h-full w-[300px]">{sidebarBody}</div>
         </div>
       )}
     </>

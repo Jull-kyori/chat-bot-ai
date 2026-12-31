@@ -15,9 +15,24 @@ This creates the schema but does not copy data from the old local SQLite databas
 
 ## Getting Started
 
-### Konfigurasi email OTP
+### Konfigurasi AI (SenseNova)
 
-Salin `.env.example` menjadi `.env` dan isi kredensial SMTP. OTP tidak dianggap terkirim jika SMTP belum dikonfigurasi. Untuk Gmail, gunakan App Password, bukan password akun utama. Pastikan alamat `EMAIL_FROM` diizinkan oleh provider email.
+Chatbot memakai API SenseNova yang kompatibel dengan protokol OpenAI Chat Completions.
+
+- `LLM_API_KEY` — API key SenseNova (wajib).
+- `LLM_BASE_URL` — `https://token.sensenova.ai/v1` untuk akun international, `https://token.sensenova.cn/v1` untuk akun mainland China. Key, base URL, dan model harus dari region yang sama (region salah = 401).
+- `LLM_MODEL` — default `sensenova-6.9-flash`.
+- `LLM_REASONING_EFFORT` — `none` (default, mode cepat tanpa thinking) atau `low` / `medium` / `high` / `max`. Toggle **Mode Berpikir** di kotak chat memakai `medium`.
+
+Jika `LLM_API_KEY` kosong, `/api/chat` membalas error (tidak ada lagi balasan simulasi). Endpoint `/api/chat` wajib login.
+
+### Login
+
+- **Masuk cepat sebagai tamu** (aktif sekarang, untuk penilaian tugas): tombol "Masuk cepat tanpa daftar" di `/login` memakai NextAuth provider `demo` dan membuat akun tamu acak (`tamu-xxxx@tamu.verapritygurlai.local`). Set `DEMO_LOGIN_ENABLED="false"` di `.env` untuk mematikannya.
+- **Email + password** (aktif sekarang): daftar lewat `POST /api/auth/register`, lalu masuk lewat NextAuth provider `email-password`. Password di-hash dengan bcrypt (`User.passwordHash`).
+- **Google**: butuh `GOOGLE_CLIENT_ID` asli (`*.apps.googleusercontent.com`) dan `GOOGLE_CLIENT_SECRET`; redirect URI `http://localhost:3000/api/auth/callback/google`. Selama belum diisi, tombol tampil nonaktif berlabel "Segera hadir".
+- **Apple**: butuh `APPLE_ID` + `APPLE_SECRET` (client secret JWT dari Apple Developer Program); redirect URI `http://localhost:3000/api/auth/callback/apple`.
+- **Email OTP** (cadangan): hanya jalan jika SMTP (`EMAIL_SERVER` / `EMAIL_SERVER_*`) dikonfigurasi.
 
 First, run the development server:
 

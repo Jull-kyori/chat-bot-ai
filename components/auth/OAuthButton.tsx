@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 interface OAuthButtonProps {
   provider: "google" | "apple";
   label: string;
+  badge?: string;
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
@@ -50,6 +51,7 @@ const providerIcons: Record<OAuthButtonProps["provider"], ReactNode> = {
 export function OAuthButton({
   provider,
   label,
+  badge,
   onClick,
   disabled,
   className,
@@ -60,12 +62,17 @@ export function OAuthButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex w-full items-center justify-center gap-2.5 rounded-xl bg-bg-elevated px-4 py-3 text-sm font-medium text-text-primary transition-colors hover:bg-bg-elevated-hover active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50",
+        "sheen flex w-full items-center justify-center gap-2.5 rounded-xl bg-bg-elevated px-4 py-3 text-sm font-medium text-text-primary transition-colors hover:bg-bg-elevated-hover active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50",
         className
       )}
     >
       {providerIcons[provider]}
       <span>{label}</span>
+      {badge && (
+        <span className="rounded-full border border-border-subtle bg-bg-main/60 px-2 py-0.5 text-[10px] font-medium tracking-wide text-text-secondary">
+          {badge}
+        </span>
+      )}
     </button>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { ChatMessage, MessageBubble } from "@/components/chat/MessageBubble";
+import type { ChatAttachment } from "@/components/chat/ChatInput";
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -11,6 +12,7 @@ interface MessageListProps {
   onRetry?: () => void;
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
+  onPreviewAttachment?: (attachment: ChatAttachment) => void;
 }
 
 /**
@@ -24,6 +26,7 @@ export function MessageList({
   onRetry,
   onRegenerate,
   onFeedback,
+  onPreviewAttachment,
 }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +50,7 @@ export function MessageList({
               isStreaming={isStreaming && isLastAssistant}
               onRegenerate={isLastAssistant ? onRegenerate : undefined}
               onFeedback={onFeedback}
+              onPreviewAttachment={onPreviewAttachment}
             />
           );
         })}

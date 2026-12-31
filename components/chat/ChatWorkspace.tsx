@@ -21,6 +21,9 @@ import { ChatMessage } from "@/components/chat/MessageBubble";
 import { MessageList } from "@/components/chat/MessageList";
 import { SearchModal } from "@/components/chat/SearchModal";
 import { Sidebar, SidebarChatItem } from "@/components/chat/Sidebar";
+import { PreviewPanel } from "@/components/preview/PreviewPanel";
+import { PreviewProvider, usePreview } from "@/components/preview/preview-context";
+import { detectPreviewKind } from "@/lib/preview-kind";
 import { DEFAULT_MODEL_ID } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
@@ -68,12 +71,21 @@ interface ChatWorkspaceProps {
  * Sidebar persisten Prisma, streaming SSE real-time, pencarian Ctrl+K,
  * serta aksi rename/hapus/pin.
  */
-export function ChatWorkspace({
+export function ChatWorkspace(props: ChatWorkspaceProps) {
+  return (
+    <PreviewProvider>
+      <ChatWorkspaceInner {...props} />
+    </PreviewProvider>
+  );
+}
+
+function ChatWorkspaceInner({
   initialChatId,
   userName,
   userPlan = "Free",
 }: ChatWorkspaceProps) {
   const router = useRouter();
+  const { openPreview } = usePreview();
   const { data: session } = useSession();
   const resolvedUserName =
     userName ||
@@ -94,6 +106,7 @@ export function ChatWorkspace({
   const [incognito, setIncognito] = useState(false);
   const [lastModelId, setLastModelId] = useState(DEFAULT_MODEL_ID);
   const [lastMode, setLastMode] = useState<"chat" | "cowork">("chat");
+  const [lastReasoning, setLastReasoning] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -194,7 +207,8 @@ export function ChatWorkspace({
     assistantId: string,
     modelId: string,
     mode: "chat" | "cowork",
-    persistedChatId?: string
+    persistedChatId?: string,
+    reasoning = false
   ) => {
     setErrorMessage(null);
     setIsStreaming(true);
@@ -211,6 +225,7 @@ export function ChatWorkspace({
         body: JSON.stringify({
           modelId,
           mode,
+          reasoning,
           messages: historyToSend.map((m) => ({
             role: m.role,
             content: m.content,
@@ -288,10 +303,12 @@ export function ChatWorkspace({
     text: string,
     modelId: string = lastModelId,
     mode: "chat" | "cowork" = lastMode,
-    attachments: ChatAttachment[] = []
+    attachments: ChatAttachment[] = [],
+    reasoning: boolean = lastReasoning
   ) => {
     setLastModelId(modelId);
     setLastMode(mode);
+    setLastReasoning(reasoning);
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -334,7 +351,23 @@ export function ChatWorkspace({
       }
     }
 
-    await streamResponse(nextHistory, assistantId, modelId, mode, targetChatId);
+    await streamResponse(
+      nextHistory,
+      assistantId,
+      modelId,
+      mode,
+      targetChatId,
+      reasoning
+    );
+  };
+
+  const handlePreviewAttachment = (attachment: ChatAttachment) => {
+    openPreview({
+      name: attachment.name || "Lampiran",
+      kind: detectPreviewKind(attachment.name, attachment.type),
+      url: attachment.data,
+      mime: attachment.type,
+    });
   };
 
   const handleStop = () => {
@@ -363,7 +396,8 @@ export function ChatWorkspace({
       assistantId,
       lastModelId,
       lastMode,
-      activeChatId
+      activeChatId,
+      lastReasoning
     );
   };
 
@@ -446,7 +480,7 @@ export function ChatWorkspace({
       />
 
       {/* Area Konten Utama */}
-      <div className="relative flex flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Cahaya ambient halus di bagian atas */}
         <div
           aria-hidden="true"
@@ -537,6 +571,7 @@ export function ChatWorkspace({
                 isStreaming={isStreaming}
                 onSend={handleSend}
                 onStop={handleStop}
+                onPreviewAttachment={handlePreviewAttachment}
               />
 
               {/* Chip Saran Cepat dengan animasi bertahap */}
@@ -577,6 +612,7 @@ export function ChatWorkspace({
                 onRetry={handleRegenerate}
                 onRegenerate={handleRegenerate}
                 onFeedback={handleFeedback}
+                onPreviewAttachment={handlePreviewAttachment}
               />
 
               <div className="shrink-0 bg-gradient-to-t from-bg-chat via-bg-chat/95 to-transparent px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
@@ -585,6 +621,7 @@ export function ChatWorkspace({
                     isStreaming={isStreaming}
                     onSend={handleSend}
                     onStop={handleStop}
+                    onPreviewAttachment={handlePreviewAttachment}
                     placeholder="Balas VerapritygurlAI..."
                   />
                   <p className="mt-2 text-center text-[11px] text-text-muted">
@@ -596,6 +633,8 @@ export function ChatWorkspace({
           )}
         </AnimatePresence>
       </div>
+
+      <PreviewPanel />
 
       <SearchModal
         isOpen={searchOpen}

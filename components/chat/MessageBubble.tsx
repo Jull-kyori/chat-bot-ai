@@ -4,10 +4,20 @@ import { Children, isValidElement, ReactNode, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import { Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  Check,
+  Copy,
+  File as FileIcon,
+  FileText,
+  FileType,
+  RotateCcw,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
+import { detectPreviewKind } from "@/lib/preview-kind";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
 
 export interface ChatMessage {
@@ -23,6 +33,57 @@ interface MessageBubbleProps {
   isStreaming?: boolean;
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
+  onPreviewAttachment?: (attachment: ChatAttachment) => void;
+}
+
+function AttachmentPreview({
+  attachment,
+  onOpen,
+}: {
+  attachment: ChatAttachment;
+  onOpen?: (attachment: ChatAttachment) => void;
+}) {
+  const kind = detectPreviewKind(attachment.name, attachment.type);
+
+  if (kind === "image") {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen?.(attachment)}
+        title={`Buka pratinjau ${attachment.name}`}
+        className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/60"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={attachment.data}
+          alt={attachment.name}
+          className="max-h-48 max-w-56 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 to-transparent px-2.5 pb-1.5 pt-6 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+          <span className="truncate">{attachment.name}</span>
+        </span>
+      </button>
+    );
+  }
+
+  const Icon = kind === "text" ? FileText : kind === "docx" ? FileType : FileIcon;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen?.(attachment)}
+      title={`Buka pratinjau ${attachment.name}`}
+      className="inline-flex max-w-64 items-center gap-2 rounded-xl border border-border-subtle bg-bg-surface/70 px-3 py-2 text-left text-xs text-text-primary transition-colors hover:border-border-strong hover:bg-bg-elevated cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/60"
+    >
+      <Icon className="h-4 w-4 shrink-0 text-accent-coral" />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{attachment.name}</span>
+        <span className="block text-[10px] uppercase tracking-wide text-text-muted">
+          {kind === "docx" ? "Word" : kind === "pdf" ? "PDF" : kind === "text" ? "Teks" : "Berkas"}
+        </span>
+      </span>
+    </button>
+  );
 }
 
 function extractText(node: ReactNode): string {
@@ -95,6 +156,7 @@ export function MessageBubble({
   isStreaming = false,
   onRegenerate,
   onFeedback,
+  onPreviewAttachment,
 }: MessageBubbleProps) {
   const [copiedMsg, setCopiedMsg] = useState(false);
 
@@ -116,9 +178,19 @@ export function MessageBubble({
         transition={{ duration: 0.22, ease: "easeOut" }}
         className="flex w-full justify-end"
       >
-        <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-bg-elevated px-4 py-3 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
+        <div className="user-bubble max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-bg-elevated px-4 py-3 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
           {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
-          {message.attachments?.length ? <div className="mt-2 flex flex-wrap gap-2">{message.attachments.map((attachment, index) => <a key={`${attachment.name}-${index}`} href={attachment.data} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-white/10"><img src={attachment.data} alt={attachment.name} title={attachment.name} className="max-h-48 max-w-56 object-cover" /></a>)}</div> : null}
+          {message.attachments?.length ? (
+            <div className="mt-2 flex flex-wrap justify-end gap-2">
+              {message.attachments.map((attachment, index) => (
+                <AttachmentPreview
+                  key={`${attachment.name}-${index}`}
+                  attachment={attachment}
+                  onOpen={onPreviewAttachment}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       </motion.div>
     );
@@ -187,17 +259,12 @@ export function MessageBubble({
             {message.content || (isStreaming ? "" : "...")}
           </ReactMarkdown>
 
-          {isStreaming && (
-            <span
-              aria-hidden="true"
-              className="ml-1 inline-block h-4 w-1.5 translate-y-[2px] animate-pulse rounded-full bg-accent-coral"
-            />
-          )}
+          {isStreaming && <span aria-hidden="true" className="stream-caret" />}
         </div>
 
         {/* Tombol aksi di bawah pesan AI */}
         {!isStreaming && message.content && (
-          <div className="mt-3 flex items-center gap-1 text-text-secondary">
+          <div className="msg-actions mt-3 flex items-center gap-1 text-text-secondary">
             <button
               type="button"
               onClick={handleCopyMessage}

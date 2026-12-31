@@ -3,14 +3,24 @@
 import { ChangeEvent, KeyboardEvent, useRef, useState } from "react";
 import {
   ArrowUp,
+  Brain,
   ChevronDown,
+  File as FileIcon,
   FileImage,
+  FileText,
+  FileType,
   Mic,
   Plus,
   X,
   Square,
 } from "lucide-react";
 import { AI_MODELS, DEFAULT_MODEL_ID } from "@/lib/models";
+import {
+  ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_BYTES,
+  SUPPORTED_ATTACHMENT_MESSAGE,
+  detectPreviewKind,
+} from "@/lib/preview-kind";
 import { cn } from "@/lib/utils";
 
 type InteractionMode = "chat" | "cowork";
@@ -22,9 +32,16 @@ export interface ChatAttachment {
 }
 
 interface ChatInputProps {
-  onSend?: (message: string, modelId: string, mode: InteractionMode, attachments?: ChatAttachment[]) => void;
+  onSend?: (
+    message: string,
+    modelId: string,
+    mode: InteractionMode,
+    attachments?: ChatAttachment[],
+    reasoning?: boolean
+  ) => void;
   isStreaming?: boolean;
   onStop?: () => void;
+  onPreviewAttachment?: (attachment: ChatAttachment) => void;
   placeholder?: string;
 }
 
@@ -36,10 +53,12 @@ export function ChatInput({
   onSend,
   isStreaming = false,
   onStop,
+  onPreviewAttachment,
   placeholder = "Bagaimana saya bisa membantu Anda hari ini?",
 }: ChatInputProps) {
   const [value, setValue] = useState("");
   const [mode, setMode] = useState<InteractionMode>("chat");
+  const [reasoning, setReasoning] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState(DEFAULT_MODEL_ID);
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -62,7 +81,7 @@ export function ChatInput({
   const handleSubmit = () => {
     const trimmed = value.trim();
     if ((!trimmed && attachments.length === 0) || isStreaming) return;
-    onSend?.(trimmed, selectedModelId, mode, attachments);
+    onSend?.(trimmed, selectedModelId, mode, attachments, reasoning);
     setValue("");
     setAttachments([]);
     if (textareaRef.current) {
@@ -74,11 +93,12 @@ export function ChatInput({
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     for (const file of files) {
-      if (!file.type.startsWith("image/")) {
-        setVoiceError("Saat ini lampiran yang didukung adalah gambar.");
+      const kind = detectPreviewKind(file.name, file.type);
+      if (kind === "other") {
+        setVoiceError(SUPPORTED_ATTACHMENT_MESSAGE);
         continue;
       }
-      if (file.size > 5 * 1024 * 1024) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
         setVoiceError(`${file.name} melebihi batas 5 MB.`);
         continue;
       }
@@ -153,8 +173,46 @@ export function ChatInput({
 
   return (
     <div className="chat-composer relative w-full max-w-[780px] rounded-3xl border border-border-subtle bg-bg-surface p-3.5 sm:p-4 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
-      <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
-      {attachments.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{attachments.map((file, index) => <div key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/70 px-2 py-1.5 text-xs text-text-secondary"><FileImage className="h-4 w-4 text-accent-coral" /><span className="max-w-36 truncate">{file.name}</span><button type="button" aria-label={`Hapus ${file.name}`} onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}><X className="h-3.5 w-3.5" /></button></div>)}</div>}
+      <input ref={fileInputRef} type="file" accept={ATTACHMENT_ACCEPT} multiple className="hidden" onChange={handleFiles} />
+      {attachments.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {attachments.map((file, index) => {
+            const kind = detectPreviewKind(file.name, file.type);
+            const Icon =
+              kind === "image"
+                ? FileImage
+                : kind === "text"
+                  ? FileText
+                  : kind === "docx"
+                    ? FileType
+                    : FileIcon;
+            return (
+              <div
+                key={`${file.name}-${index}`}
+                className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/70 px-2 py-1.5 text-xs text-text-secondary"
+              >
+                <button
+                  type="button"
+                  onClick={() => onPreviewAttachment?.(file)}
+                  title={`Pratinjau ${file.name}`}
+                  className="flex min-w-0 items-center gap-2 text-left transition-colors hover:text-text-primary cursor-pointer"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-accent-coral" />
+                  <span className="max-w-36 truncate">{file.name}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Hapus ${file.name}`}
+                  onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                  className="cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <textarea
         ref={textareaRef}
         rows={1}
@@ -176,8 +234,8 @@ export function ChatInput({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Lampirkan gambar"
-            title="Lampirkan gambar (maks. 5 MB)"
+            aria-label="Lampirkan berkas"
+            title="Lampirkan gambar atau dokumen: PDF, DOCX, TXT, MD, CSV, JSON (maks. 5 MB)"
             className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-bg-elevated/60 text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -203,6 +261,26 @@ export function ChatInput({
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setReasoning((prev) => !prev)}
+            aria-pressed={reasoning}
+            title={
+              reasoning
+                ? "Mode Berpikir aktif: model menalar dulu sebelum menjawab (lebih akurat, tapi lebih lambat)"
+                : "Aktifkan Mode Berpikir agar model menalar dulu sebelum menjawab"
+            }
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              reasoning
+                ? "border-accent-coral/40 bg-accent-coral/10 text-accent-coral"
+                : "border-border-subtle bg-bg-elevated/60 text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
+            )}
+          >
+            <Brain className="h-3.5 w-3.5" />
+            <span>Mode Berpikir</span>
+          </button>
         </div>
 
         {/* Kanan: Pemilih Model + Mikrofon + Tombol Kirim */}

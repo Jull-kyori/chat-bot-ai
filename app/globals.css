@@ -159,6 +159,218 @@ body {
   }
 }
 
+/* ===== Interaksi & gerak ===== */
+
+:where(a, button, input, textarea, [role="button"]):focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: 2px;
+}
+
+/* Kartu login: sorotan lembut yang mengikuti kursor (--mx / --my diisi dari LoginCard) */
+.spotlight-card {
+  position: relative;
+  background-color: var(--bg-surface);
+  background-image: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent-coral) 16%, transparent),
+    transparent 68%
+  );
+}
+
+/* Tombol dengan kilau saat hover */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgb(255 255 255 / 28%) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheen:hover::after {
+  transform: translateX(120%);
+}
+
+/* Segmented control dengan pil geser (Masuk / Daftar) */
+.seg-control {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-main) 60%, transparent);
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 0.5rem;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.seg-control[data-active="register"] .seg-thumb {
+  transform: translateX(100%);
+}
+
+/* Kursor saat jawaban AI sedang streaming */
+.stream-caret {
+  display: inline-block;
+  width: 0.4rem;
+  height: 1rem;
+  margin-left: 0.25rem;
+  border-radius: 9999px;
+  background: var(--accent-coral);
+  vertical-align: -2px;
+  animation: caret-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* Tombol aksi pesan AI: muncul saat pesan di-hover / difokus */
+.msg-actions {
+  transition: opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group .msg-actions {
+    opacity: 0;
+  }
+
+  .group:hover .msg-actions,
+  .group:focus-within .msg-actions {
+    opacity: 1;
+  }
+}
+
+/* Gelembung pesan pengguna */
+.user-bubble {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.user-bubble:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 65%);
+}
+
+/* Latar aurora di halaman login */
+.login-hero {
+  position: relative;
+}
+
+.login-hero::before {
+  position: absolute;
+  z-index: 0;
+  top: -160px;
+  left: 8%;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, #7c6cf0 16%, transparent),
+    transparent 62%
+  );
+  filter: blur(60px);
+}
+
+/* Awan cahaya di kanan bawah area chat */
+.chat-shell::before {
+  position: absolute;
+  z-index: -1;
+  right: -22vmax;
+  bottom: -32vmax;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 9999px;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, #7c6cf0 16%, transparent),
+    transparent 62%
+  );
+  filter: blur(30px);
+  opacity: 0.8;
+}
+
+@keyframes aurora-breathe {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.94);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(-6%, -4%, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-shell::before {
+    animation: aurora-breathe 16s ease-in-out infinite alternate;
+  }
+
+  .login-hero::before {
+    animation: ambient-drift 18s ease-in-out infinite alternate;
+  }
+
+  .spotlight-card {
+    transition: box-shadow 240ms ease;
+  }
+
+  .spotlight-card:focus-within {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent-coral) 45%, transparent),
+      0 24px 70px -30px color-mix(in srgb, var(--accent-coral) 35%, transparent);
+  }
+}
+
+/* ===== Panel pratinjau berkas (kanan) ===== */
+
+/* docx-preview menyuntikkan style sendiri; samakan dengan tema gelap aplikasi. */
+.namabot-docx-host .namabot-docx-wrapper {
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.namabot-docx-host .namabot-docx-wrapper > section.namabot-docx {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 60%);
+  border-radius: 4px;
+  margin-bottom: 0;
+}
+
 /* Custom thin scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
