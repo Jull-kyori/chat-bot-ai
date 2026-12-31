@@ -479,6 +479,13 @@ body {
   margin-bottom: 0.3rem;
 }
 
+.namabot-prose hr {
+  border: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  margin: 1.5rem 0;
+}
+
 .namabot-prose blockquote {
   border-left: 2px solid var(--accent-coral);
   padding-left: 0.9rem;
