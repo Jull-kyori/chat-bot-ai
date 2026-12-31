@@ -19,11 +19,11 @@
   --text-primary: #ececec;
   --text-secondary: #a8a7a8;
   --text-muted: #787778;
-  --accent-coral: #d97757;
-  --accent-coral-hover: #e38667;
-  --accent-blue: #4d9bff;
-  --accent-blue-hover: #6aadff;
-  --ring-focus: rgba(217, 119, 87, 0.35);
+  --accent-coral: #5b84c4;
+  --accent-coral-hover: #7298d4;
+  --accent-blue: #5b84c4;
+  --accent-blue-hover: #7298d4;
+  --ring-focus: rgba(91, 132, 196, 0.35);
 }
 
 [data-theme="light"] {
@@ -43,11 +43,11 @@
   --text-primary: #181818;
   --text-secondary: #5f5e5a;
   --text-muted: #8a8882;
-  --accent-coral: #c96443;
-  --accent-coral-hover: #d97757;
-  --accent-blue: #2563eb;
-  --accent-blue-hover: #1d4ed8;
-  --ring-focus: rgba(201, 100, 67, 0.3);
+  --accent-coral: #1e3a5f;
+  --accent-coral-hover: #284b7a;
+  --accent-blue: #1e3a5f;
+  --accent-blue-hover: #284b7a;
+  --ring-focus: rgba(30, 58, 95, 0.28);
 }
 
 @theme inline {
@@ -87,13 +87,13 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Pure Charcoal Mix ambient surfaces */
+/* Pure Charcoal Mix + subtle navy ambient surfaces */
 .chat-shell {
   isolation: isolate;
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(ellipse at 72% -12%, color-mix(in srgb, #30353b 42%, transparent), transparent 46%),
-    radial-gradient(ellipse at 100% 78%, color-mix(in srgb, #4d4c4d 20%, transparent), transparent 38%);
+    radial-gradient(ellipse at 72% -12%, color-mix(in srgb, #1e3a5f 32%, transparent), transparent 46%),
+    radial-gradient(ellipse at 100% 78%, color-mix(in srgb, #30353b 28%, transparent), transparent 38%);
 }
 
 .chat-shell::after {
