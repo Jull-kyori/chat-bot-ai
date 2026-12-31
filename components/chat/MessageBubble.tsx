@@ -6,10 +6,12 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {
   AlertTriangle,
+  BookmarkPlus,
   Check,
   ChevronDown,
   ChevronRight,
   Copy,
+  Download,
   File as FileIcon,
   FileText,
   FileType,
@@ -397,6 +399,7 @@ export function MessageBubble({
   onPreviewAttachment,
 }: MessageBubbleProps) {
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [savedArtifact, setSavedArtifact] = useState(false);
 
   const handleCopyMessage = async () => {
     try {
@@ -406,6 +409,53 @@ export function MessageBubble({
     } catch {
       // Abaikan
     }
+  };
+
+  const handleSaveToArtifact = () => {
+    try {
+      const raw = window.localStorage.getItem("namabot-artifacts");
+      const current = raw
+        ? (JSON.parse(raw) as Array<{
+            id: string;
+            name: string;
+            kind: "Dokumen" | "Slide" | "Desain";
+            content: string;
+            updatedAt: string;
+          }>)
+        : [];
+      const firstLine = message.content
+        .split("\n")
+        .map((line) => line.replace(/^#+\s*/, "").trim())
+        .find(Boolean);
+      const title = firstLine ? firstLine.slice(0, 48) : "Jawaban AI";
+      const next = [
+        {
+          id: crypto.randomUUID(),
+          name: title,
+          kind: "Dokumen" as const,
+          content: message.content,
+          updatedAt: new Date().toISOString(),
+        },
+        ...current,
+      ];
+      window.localStorage.setItem("namabot-artifacts", JSON.stringify(next));
+      setSavedArtifact(true);
+      setTimeout(() => setSavedArtifact(false), 2000);
+    } catch {
+      // Abaikan
+    }
+  };
+
+  const handleExportMarkdown = () => {
+    const blob = new Blob([message.content], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `verapritygurlai-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (message.role === "user") {
@@ -530,6 +580,32 @@ export function MessageBubble({
                 <Copy className="h-3.5 w-3.5" />
               )}
               <span>{copiedMsg ? "Disalin" : "Salin"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveToArtifact}
+              title="Simpan ke halaman Artefak"
+              aria-label="Simpan ke Artefak"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+            >
+              {savedArtifact ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <BookmarkPlus className="h-3.5 w-3.5" />
+              )}
+              <span>{savedArtifact ? "Tersimpan" : "Artefak"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              title="Unduh sebagai Markdown (.md)"
+              aria-label="Unduh Markdown"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>.md</span>
             </button>
 
             {onRegenerate && (
