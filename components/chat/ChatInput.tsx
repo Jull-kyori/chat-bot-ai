@@ -66,7 +66,16 @@ export function ChatInput({
   const [value, setValue] = useState("");
   const [mode, setMode] = useState<InteractionMode>("chat");
   const [reasoning, setReasoning] = useState(false);
-  const [selectedModelId, setSelectedModelId] = useState(DEFAULT_MODEL_ID);
+  const [selectedModelId, setSelectedModelId] = useState<string>(() => {
+    if (typeof window === "undefined") return DEFAULT_MODEL_ID;
+    try {
+      const saved = window.localStorage.getItem("namabot-default-model");
+      if (saved && AI_MODELS.some((m) => m.id === saved)) return saved;
+    } catch {
+      // abaikan
+    }
+    return DEFAULT_MODEL_ID;
+  });
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);

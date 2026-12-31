@@ -2,11 +2,14 @@
 
 import { KeyboardEvent, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowUpCircle,
   ChevronDown,
   Code2,
   FolderKanban,
+  HelpCircle,
   Layers3,
   LogOut,
   MoreHorizontal,
@@ -16,12 +19,14 @@ import {
   Plug,
   Plus,
   Search,
+  Settings,
   Sun,
   Moon,
   Trash2,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { SettingsModal } from "@/components/chat/SettingsModal";
 import { useResizableWidth } from "@/lib/use-resizable-width";
 import { cn } from "@/lib/utils";
 
@@ -105,15 +110,41 @@ export function Sidebar({
   onTogglePinChat,
   onDeleteChat,
 }: SidebarProps) {
+  const { data: session } = useSession();
   const [filterMode, setFilterMode] = useState<"all" | "pinned">("all");
   const [openMenuChatId, setOpenMenuChatId] = useState<string | null>(null);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const theme = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
     getThemeServerSnapshot
   );
+
+  // Shortcut global Ctrl+Shift+, untuk membuka Pengaturan
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === ",") {
+        event.preventDefault();
+        setProfileMenuOpen(false);
+        setSettingsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const applyTheme = (nextTheme: "dark" | "light") => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // abaikan
+    }
+    document.documentElement.dataset.theme = nextTheme;
+    themeListeners.forEach((listener) => listener());
+  };
   const {
     width: sidebarWidth,
     dragging: sidebarDragging,
@@ -131,14 +162,7 @@ export function Sidebar({
   }, [theme]);
 
   const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // abaikan
-    }
-    document.documentElement.dataset.theme = nextTheme;
-    themeListeners.forEach((listener) => listener());
+    applyTheme(theme === "dark" ? "light" : "dark");
   };
 
   const visibleChats =
@@ -370,43 +394,126 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Footer Sidebar: Profil Pengguna */}
-      <div className="border-t border-border-subtle p-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-bg-elevated/60">
-          <div className="flex flex-1 items-center gap-2.5 text-left">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-coral/20 text-xs font-semibold text-accent-coral border border-accent-coral/30">
-              {userName.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-text-primary">
-                {userName}
-              </p>
-              <p className="flex items-center gap-1 text-[11px] text-text-secondary">
-                <span>Paket {userPlan}</span>
-                <ChevronDown className="h-3 w-3" />
-              </p>
-            </div>
-          </div>
+      {/* Footer Sidebar: Profil Pengguna & Menu Pengaturan */}
+      <div className="relative border-t border-border-subtle p-3">
+        <AnimatePresence>
+          {profileMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setProfileMenuOpen(false)}
+                aria-hidden="true"
+              />
+              <motion.div
+                role="menu"
+                aria-label="Menu akun"
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute bottom-[calc(100%+6px)] left-3 right-3 z-40 origin-bottom rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl"
+              >
+                {session?.user?.email && (
+                  <p className="truncate px-2.5 pt-1.5 pb-1 text-[11px] text-text-muted">
+                    {session.user.email}
+                  </p>
+                )}
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Ganti ke tema ${theme === "dark" ? "terang" : "gelap"}`}
-            title={`Tema ${theme === "dark" ? "gelap" : "terang"} · klik untuk mengganti`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-          >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            aria-label="Keluar"
-            title="Keluar"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-red-400 cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                >
+                  <Settings className="h-4 w-4 shrink-0 text-text-secondary" />
+                  <span className="flex-1">Pengaturan</span>
+                  <span className="text-[10px] text-text-muted">Ctrl+Shift+,</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    toggleTheme();
+                    setProfileMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                >
+                  {theme === "dark" ? (
+                    <Sun className="h-4 w-4 shrink-0 text-text-secondary" />
+                  ) : (
+                    <Moon className="h-4 w-4 shrink-0 text-text-secondary" />
+                  )}
+                  <span>Tema {theme === "dark" ? "terang" : "gelap"}</span>
+                </button>
+
+                <Link
+                  href="/privacy"
+                  role="menuitem"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated"
+                >
+                  <HelpCircle className="h-4 w-4 shrink-0 text-text-secondary" />
+                  <span>Bantuan &amp; Privasi</span>
+                </Link>
+
+                <div className="my-1 h-px bg-border-subtle/70" />
+
+                <Link
+                  href="/login#pricing"
+                  role="menuitem"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated"
+                >
+                  <ArrowUpCircle className="h-4 w-4 shrink-0 text-text-secondary" />
+                  <span>Tingkatkan paket</span>
+                </Link>
+
+                <div className="my-1 h-px bg-border-subtle/70" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated hover:text-red-400 cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 shrink-0 text-text-secondary" />
+                  <span>Keluar</span>
+                </button>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        <button
+          type="button"
+          onClick={() => setProfileMenuOpen((prev) => !prev)}
+          aria-haspopup="menu"
+          aria-expanded={profileMenuOpen}
+          className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-bg-elevated/70 cursor-pointer"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent-coral/35 bg-accent-coral/20 text-xs font-semibold text-accent-coral">
+            {userName.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-text-primary">
+              {userName}
+            </p>
+            <p className="flex items-center gap-1 text-[11px] text-text-secondary">
+              <span>Paket {userPlan}</span>
+              <ChevronDown
+                className={cn(
+                  "h-3 w-3 transition-transform duration-200",
+                  profileMenuOpen && "rotate-180"
+                )}
+              />
+            </p>
+          </div>
+          <Settings className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
@@ -451,6 +558,16 @@ export function Sidebar({
           <div className="relative z-10 h-full w-[300px]">{sidebarBody}</div>
         </div>
       )}
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        userName={userName}
+        userEmail={session?.user?.email ?? undefined}
+        userPlan={userPlan}
+        theme={theme}
+        onChangeTheme={applyTheme}
+      />
     </>
   );
 }
