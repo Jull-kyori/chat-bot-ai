@@ -542,8 +542,8 @@ function ChatWorkspaceInner({
         onDeleteChat={handleDeleteChat}
       />
 
-      {/* Area Konten Utama */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+      {/* Area Konten Utama (inset rounded card agar tidak menempel penuh ke tepi layar) */}
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:m-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat/95">
         {/* Cahaya ambient halus di bagian atas */}
         <div
           aria-hidden="true"

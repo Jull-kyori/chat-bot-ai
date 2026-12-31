@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { ChatMessage, MessageBubble } from "@/components/chat/MessageBubble";
+import { cn } from "@/lib/utils";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
 
 interface MessageListProps {
@@ -19,6 +21,12 @@ interface MessageListProps {
  * Daftar pesan scrollable untuk percakapan aktif dengan auto-scroll ke bawah
  * dan banner error ramah lengkap dengan tombol Coba lagi.
  */
+interface MessageTurn {
+  user: ChatMessage;
+  assistant?: ChatMessage;
+  index: number;
+}
+
 export function MessageList({
   messages,
   isStreaming,
@@ -32,12 +40,52 @@ export function MessageList({
   const bottomRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
   const prevCountRef = useRef(messages.length);
+  const [activeTurn, setActiveTurn] = useState(0);
+  const [hoveredTurn, setHoveredTurn] = useState<number | null>(null);
+
+  const turns = useMemo<MessageTurn[]>(() => {
+    const grouped: MessageTurn[] = [];
+    for (let i = 0; i < messages.length; i++) {
+      const msg = messages[i];
+      if (msg.role === "user") {
+        const nextMsg = messages[i + 1];
+        grouped.push({
+          user: msg,
+          assistant: nextMsg?.role === "assistant" ? nextMsg : undefined,
+          index: grouped.length,
+        });
+      }
+    }
+    return grouped;
+  }, [messages]);
 
   const handleScroll = () => {
     const el = containerRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     stickToBottomRef.current = distanceFromBottom < 120;
+
+    // Deteksi turn yang sedang terlihat untuk menyorot dot aktif
+    const markers = el.querySelectorAll<HTMLElement>("[data-turn-index]");
+    const containerTop = el.getBoundingClientRect().top + 140;
+    let current = 0;
+    markers.forEach((node) => {
+      if (node.getBoundingClientRect().top <= containerTop) {
+        current = Number(node.dataset.turnIndex ?? 0);
+      }
+    });
+    setActiveTurn(current);
+  };
+
+  const scrollToTurn = (index: number) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const target = el.querySelector<HTMLElement>(`[data-turn-index="${index}"]`);
+    if (target) {
+      stickToBottomRef.current = false;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveTurn(index);
+    }
   };
 
   useEffect(() => {
@@ -76,53 +124,133 @@ export function MessageList({
     .find((m) => m.role === "assistant")?.id;
 
   return (
-    <div
-      ref={containerRef}
-      onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
-    >
-      <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-6">
-        {messages.map((msg, index) => {
-          const isLastAssistant = msg.id === lastAssistantId;
-          const previousUser =
-            msg.role === "assistant"
-              ? [...messages.slice(0, index)]
-                  .reverse()
-                  .find((m) => m.role === "user")
-              : undefined;
-          return (
-            <MessageBubble
-              key={msg.id}
-              message={msg}
-              promptContext={previousUser}
-              isStreaming={isStreaming && isLastAssistant}
-              onRegenerate={isLastAssistant ? onRegenerate : undefined}
-              onFeedback={onFeedback}
-              onPreviewAttachment={onPreviewAttachment}
-            />
-          );
-        })}
+    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {/* Vertical dot navigator di sisi kiri dalam panel chat */}
+      {turns.length > 0 && (
+        <nav
+          aria-label="Navigasi pesan"
+          className="relative z-20 hidden w-8 shrink-0 flex-col items-center justify-center gap-1.5 pl-2 lg:flex"
+        >
+          {turns.slice(-28).map((turn) => {
+            const isCurrent = turn.index === activeTurn;
+            const isHovered = hoveredTurn === turn.index;
+            const promptText = turn.user.content?.trim() || "(Lampiran berkas)";
+            const replyText = turn.assistant?.content
+              ?.replace(/[#*`>_~]/g, "")
+              .trim();
 
-        {errorMessage && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-300">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-              <span>{errorMessage}</span>
-            </div>
-            {onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/30 bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-200 transition-colors hover:bg-red-500/30 cursor-pointer"
+            return (
+              <div
+                key={turn.user.id}
+                className="relative flex items-center justify-center"
+                onMouseEnter={() => setHoveredTurn(turn.index)}
+                onMouseLeave={() => setHoveredTurn(null)}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Coba lagi</span>
-              </button>
-            )}
-          </div>
-        )}
+                <button
+                  type="button"
+                  onClick={() => scrollToTurn(turn.index)}
+                  aria-label={`Lompat ke pesan ${turn.index + 1}`}
+                  className="flex h-3 w-4 items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      "block rounded-full transition-all duration-200",
+                      isCurrent || isHovered
+                        ? "h-2 w-2 bg-text-primary shadow-[0_0_8px_rgba(255,255,255,0.45)]"
+                        : "h-1.5 w-1.5 bg-text-muted/45 hover:bg-text-secondary"
+                    )}
+                  />
+                </button>
 
-        <div ref={bottomRef} />
+                <AnimatePresence>
+                  {isHovered && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -6, scale: 0.97 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: -4, scale: 0.97 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute left-6 top-1/2 z-30 w-72 -translate-y-1/2 rounded-2xl border border-border-subtle bg-bg-card-dark/95 p-3.5 text-left shadow-2xl backdrop-blur-md"
+                    >
+                      <p className="line-clamp-2 text-xs font-semibold leading-snug text-text-primary">
+                        {promptText}
+                      </p>
+                      {replyText && (
+                        <p className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-text-secondary">
+                          {replyText}
+                        </p>
+                      )}
+                      <div className="mt-2.5 flex items-center justify-between text-[10px] text-text-muted">
+                        <span className="tabular-nums">
+                          {turn.index + 1} dari {turns.length}
+                        </span>
+                        <span>Klik untuk lompat</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </nav>
+      )}
+
+      <div
+        ref={containerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+      >
+        <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-6">
+          {messages.map((msg, index) => {
+            const isLastAssistant = msg.id === lastAssistantId;
+            const previousUser =
+              msg.role === "assistant"
+                ? [...messages.slice(0, index)]
+                    .reverse()
+                    .find((m) => m.role === "user")
+                : undefined;
+            const turnIdx =
+              msg.role === "user"
+                ? turns.findIndex((t) => t.user.id === msg.id)
+                : -1;
+            return (
+              <div
+                key={msg.id}
+                data-turn-index={turnIdx >= 0 ? turnIdx : undefined}
+                className="scroll-mt-4"
+              >
+                <MessageBubble
+                  message={msg}
+                  promptContext={previousUser}
+                  isStreaming={isStreaming && isLastAssistant}
+                  onRegenerate={isLastAssistant ? onRegenerate : undefined}
+                  onFeedback={onFeedback}
+                  onPreviewAttachment={onPreviewAttachment}
+                />
+              </div>
+            );
+          })}
+
+          {errorMessage && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-300">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+                <span>{errorMessage}</span>
+              </div>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/30 bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-200 transition-colors hover:bg-red-500/30 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Coba lagi</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <div ref={bottomRef} />
+        </div>
       </div>
     </div>
   );
