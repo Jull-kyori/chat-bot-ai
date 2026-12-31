@@ -166,7 +166,7 @@ function AttachmentPreview({
         type="button"
         onClick={() => onOpen?.(attachment)}
         title={`Buka pratinjau ${attachment.name}`}
-        className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/60"
+        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-border-subtle shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/60"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -291,22 +291,25 @@ export function MessageBubble({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
-        className="flex w-full justify-end"
+        className="flex w-full flex-col items-end gap-2"
       >
-        <div className="user-bubble max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-bg-elevated px-4 py-3 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
-          {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
-          {message.attachments?.length ? (
-            <div className="mt-2 flex flex-wrap justify-end gap-2">
-              {message.attachments.map((attachment, index) => (
-                <AttachmentPreview
-                  key={`${attachment.name}-${index}`}
-                  attachment={attachment}
-                  onOpen={onPreviewAttachment}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
+        {message.attachments?.length ? (
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-2 sm:max-w-[75%]">
+            {message.attachments.map((attachment, index) => (
+              <AttachmentPreview
+                key={`${attachment.name}-${index}`}
+                attachment={attachment}
+                onOpen={onPreviewAttachment}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {message.content && (
+          <div className="user-bubble max-w-[85%] sm:max-w-[75%] rounded-3xl bg-bg-elevated px-4 py-2.5 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
+            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          </div>
+        )}
       </motion.div>
     );
   }

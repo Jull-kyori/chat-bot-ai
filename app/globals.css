@@ -2,22 +2,23 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-main: #121212;
-  --bg-chat: #1a1a1a;
-  --bg-surface: #212121;
-  --bg-card-dark: #0d0d0d;
-  --bg-footer: #1c1c1c;
-  --bg-elevated: #2f2f2f;
-  --bg-elevated-hover: #3a3a3a;
-  --bg-input: #1e1e1e;
+  /* Pure Charcoal Mix palette */
+  --bg-main: #0f0e0f;
+  --bg-chat: #161516;
+  --bg-surface: #161516;
+  --bg-card-dark: #0f0e0f;
+  --bg-footer: #161516;
+  --bg-elevated: #30353b;
+  --bg-elevated-hover: #4d4c4d;
+  --bg-input: #161516;
   --bg-btn-primary: #f0f0f0;
   --bg-btn-primary-hover: #ffffff;
-  --text-btn-primary: #121212;
-  --border-subtle: #2a2a2a;
-  --border-strong: #3d3d3d;
+  --text-btn-primary: #0f0e0f;
+  --border-subtle: #30353b;
+  --border-strong: #4d4c4d;
   --text-primary: #ececec;
-  --text-secondary: #9a9a9a;
-  --text-muted: #707070;
+  --text-secondary: #a8a7a8;
+  --text-muted: #787778;
   --accent-coral: #d97757;
   --accent-coral-hover: #e38667;
   --accent-blue: #4d9bff;
