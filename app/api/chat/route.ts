@@ -7,7 +7,7 @@ import {
   describeToolCall,
   executeAgentTool,
 } from "@/lib/agent-tools";
-import { AI_MODELS, resolveReasoningEffort } from "@/lib/models";
+import { findModelOption, resolveReasoningEffort } from "@/lib/models";
 import { extractServerAttachmentText } from "@/lib/server-document-text";
 
 interface IncomingAttachment {
@@ -38,7 +38,6 @@ type UpstreamContent =
     >;
 
 const MAX_HISTORY_MESSAGES = 20;
-const MAX_OUTPUT_TOKENS = 2048;
 const MAX_OUTPUT_TOKENS_REASONING = 4096;
 const MAX_DOC_TEXT_CHARS = 24_000;
 const MAX_TOTAL_DOC_TEXT_CHARS = 48_000;
@@ -155,10 +154,9 @@ export async function POST(req: Request) {
     }
 
     const baseUrl = (process.env.LLM_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
+    const modelOption = findModelOption(body.modelId);
     const model =
-      process.env.LLM_MODEL?.trim() ||
-      AI_MODELS.find((option) => option.id === body.modelId)?.id ||
-      AI_MODELS[0].id;
+      process.env.LLM_MODEL?.trim() || modelOption.upstreamModel;
     const mode =
       body.mode === "agent"
         ? "agent"
@@ -166,9 +164,14 @@ export async function POST(req: Request) {
           ? "cowork"
           : "chat";
     const reasoning = body.reasoning === true;
+    const effectiveMaxTokens = reasoning
+      ? Math.max(MAX_OUTPUT_TOKENS_REASONING, modelOption.maxTokens)
+      : modelOption.maxTokens;
+    const effectiveReasoningEffort = resolveReasoningEffort(reasoning, modelOption);
+    const systemPrompt = `${SYSTEM_PROMPTS[mode]}\n\nGaya respons aktif (${modelOption.tier}): ${modelOption.styleInstruction}`;
 
     const conversationMessages: Array<Record<string, unknown>> = [
-      { role: "system", content: SYSTEM_PROMPTS[mode] },
+      { role: "system", content: systemPrompt },
       ...messages.map((message) => ({
         role: message.role,
         content: toUpstreamContent(message),
@@ -201,8 +204,9 @@ export async function POST(req: Request) {
                 body: JSON.stringify({
                   model,
                   stream: false,
-                  max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
-                  reasoning_effort: resolveReasoningEffort(reasoning),
+                  max_tokens: effectiveMaxTokens,
+                  temperature: modelOption.temperature,
+                  reasoning_effort: effectiveReasoningEffort,
                   tools: AGENT_TOOL_DEFINITIONS,
                   tool_choice: "auto",
                   messages: conversationMessages,
@@ -317,8 +321,9 @@ export async function POST(req: Request) {
                 body: JSON.stringify({
                   model,
                   stream: false,
-                  max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
-                  reasoning_effort: resolveReasoningEffort(reasoning),
+                  max_tokens: effectiveMaxTokens,
+                  temperature: modelOption.temperature,
+                  reasoning_effort: effectiveReasoningEffort,
                   messages: conversationMessages,
                 }),
               });
@@ -385,8 +390,9 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         model,
         stream: true,
-        max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
-        reasoning_effort: resolveReasoningEffort(reasoning),
+        max_tokens: effectiveMaxTokens,
+        temperature: modelOption.temperature,
+        reasoning_effort: effectiveReasoningEffort,
         messages: conversationMessages,
       }),
     });

@@ -343,7 +343,7 @@ export function ChatInput({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute right-0 bottom-10 z-30 w-64 origin-bottom-right rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl"
+                  className="absolute right-0 bottom-10 z-30 w-72 origin-bottom-right rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl"
                 >
                   {AI_MODELS.map((model) => {
                     const active = model.id === selectedModelId;
@@ -362,10 +362,17 @@ export function ChatInput({
                             : "text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary"
                         )}
                       >
-                        <span className="text-xs font-medium text-text-primary">
-                          {model.name} · {model.tier}
-                        </span>
-                        <span className="mt-0.5 text-[11px] text-text-muted">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-text-primary">
+                            {model.tier}
+                          </span>
+                          {active && (
+                            <span className="rounded-full bg-accent-coral/15 px-2 py-0.5 text-[10px] font-medium text-accent-coral">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <span className="mt-0.5 text-[11px] leading-snug text-text-muted">
                           {model.description}
                         </span>
                       </button>
