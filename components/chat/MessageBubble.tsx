@@ -33,36 +33,124 @@ export interface ChatMessage {
   feedback?: "up" | "down" | null;
 }
 
-const THINKING_PHRASES_DEFAULT = [
-  "Sedang memahami pertanyaanmu…",
-  "Menyusun ide dan konteks…",
-  "Merangkai jawaban yang pas…",
-  "Hampir siap…",
-];
+const PHRASE_POOLS = {
+  image: [
+    "Melihat detail gambar yang kamu kirim…",
+    "Memperhatikan bagian penting di foto ini…",
+    "Menganalisis visual dan konteks gambarnya…",
+    "Menyiapkan tanggapan dari gambar itu…",
+  ],
+  document: [
+    "Membaca isi dokumenmu dulu…",
+    "Menangkap poin penting dari berkas itu…",
+    "Menelaah bagian yang paling relevan…",
+    "Merangkum maksud dari dokumen yang dilampirkan…",
+  ],
+  code: [
+    "Menelusuri alur kodenya…",
+    "Mengecek kemungkinan bug & solusinya…",
+    "Menyusun logika yang bersih dan rapi…",
+    "Memastikan potongan kodenya jalan mulus…",
+  ],
+  writing: [
+    "Meracik kalimat yang enak dibaca…",
+    "Menyesuaikan gaya bahasanya biar natural…",
+    "Menangkap inti bahasannya dulu…",
+    "Merapikan struktur tulisannya…",
+  ],
+  greeting: [
+    "Sebentar ya…",
+    "Hai, tunggu sebentar…",
+    "Siap, lagi nyapa balik…",
+  ],
+  idea: [
+    "Menimbang beberapa pilihan…",
+    "Mencari sudut pandang yang paling pas…",
+    "Merangkai ide terbaik buatmu…",
+    "Menyusun pertimbangan singkatnya…",
+  ],
+  general: [
+    "Sebentar, lagi dipikirin…",
+    "Lagi nyusun jawaban yang pas…",
+    "Mencoba memahami maksudmu…",
+    "Menarik nih, tunggu sebentar…",
+    "Tunggu sebentar ya…",
+  ],
+} as const;
 
-const THINKING_PHRASES_DEEP = [
-  "Sedang berpikir…",
-  "Menimbang beberapa sudut pandang…",
-  "Menyusun langkah terbaik…",
-  "Merapikan jawaban…",
-];
+function shufflePhrases(items: readonly string[]): string[] {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  return next;
+}
+
+function buildThinkingPhrases(promptContext?: ChatMessage): string[] {
+  const text = (promptContext?.content ?? "").trim().toLowerCase();
+  const kinds = (promptContext?.attachments ?? []).map((a) =>
+    detectPreviewKind(a.name, a.type)
+  );
+
+  if (kinds.includes("pdf") || kinds.includes("docx") || kinds.includes("text")) {
+    return shufflePhrases(PHRASE_POOLS.document);
+  }
+  if (kinds.includes("image")) {
+    return shufflePhrases(PHRASE_POOLS.image);
+  }
+  if (
+    text.length > 0 &&
+    text.length <= 24 &&
+    /^(halo+|hai+|hi+|hey+|p+|tes+|test+|pagi|siang|sore|malam|assalamualaikum|woi|bro|kak)\b/.test(
+      text
+    )
+  ) {
+    return shufflePhrases(PHRASE_POOLS.greeting);
+  }
+  if (
+    /\b(kode|code|bug|error|debug|typescript|javascript|python|sql|api|vercel|css|html|react|next|git|prisma|fungsi|script|deploy)\b/.test(
+      text
+    )
+  ) {
+    return shufflePhrases(PHRASE_POOLS.code);
+  }
+  if (
+    /\b(ringkas|rangkum|tulis|buatkan|artikel|email|caption|proposal|essay|esay|surat|paragraf|kalimat|copywriting)\b/.test(
+      text
+    )
+  ) {
+    return shufflePhrases(PHRASE_POOLS.writing);
+  }
+  if (
+    /\b(ide|saran|menurutmu|bagusnya|banding|pilih|rekomendasi|strategi|rencana|opini|gimana)\b/.test(
+      text
+    )
+  ) {
+    return shufflePhrases(PHRASE_POOLS.idea);
+  }
+  return shufflePhrases(PHRASE_POOLS.general);
+}
 
 function ThinkingIndicator({
   thinking,
   thinkingSeconds,
   isThinking,
   hasContent,
+  promptContext,
 }: {
   thinking?: string;
   thinkingSeconds?: number;
   isThinking: boolean;
   hasContent: boolean;
+  promptContext?: ChatMessage;
 }) {
   const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const [phrases] = useState<string[]>(() =>
+    buildThinkingPhrases(promptContext)
+  );
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-
-  const phrases = thinking ? THINKING_PHRASES_DEEP : THINKING_PHRASES_DEFAULT;
 
   useEffect(() => {
     if (!isThinking) return;
@@ -145,6 +233,7 @@ function ThinkingIndicator({
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  promptContext?: ChatMessage;
   isStreaming?: boolean;
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
@@ -268,6 +357,7 @@ function CodeBlock({
  */
 export function MessageBubble({
   message,
+  promptContext,
   isStreaming = false,
   onRegenerate,
   onFeedback,
@@ -331,6 +421,7 @@ export function MessageBubble({
           thinkingSeconds={message.thinkingSeconds}
           isThinking={isStreaming && !message.content}
           hasContent={Boolean(message.content)}
+          promptContext={promptContext}
         />
 
         {(message.content || !isStreaming) && (

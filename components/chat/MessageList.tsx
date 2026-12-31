@@ -41,12 +41,19 @@ export function MessageList({
   return (
     <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-6">
-        {messages.map((msg) => {
+        {messages.map((msg, index) => {
           const isLastAssistant = msg.id === lastAssistantId;
+          const previousUser =
+            msg.role === "assistant"
+              ? [...messages.slice(0, index)]
+                  .reverse()
+                  .find((m) => m.role === "user")
+              : undefined;
           return (
             <MessageBubble
               key={msg.id}
               message={msg}
+              promptContext={previousUser}
               isStreaming={isStreaming && isLastAssistant}
               onRegenerate={isLastAssistant ? onRegenerate : undefined}
               onFeedback={onFeedback}
