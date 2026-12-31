@@ -15,26 +15,26 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    url: "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1080&q=80",
-    alt: "Buku catatan terbuka dengan pena untuk menulis ide",
+    url: "/hero/slide-1.jpg",
+    alt: "Meja kerja gelap minimalis dengan buku catatan dan pena",
     label: "VerapritygurlAI Workspace",
     prompt: "Rangkum catatan riset ini menjadi peta jalan produk Q3...",
   },
   {
-    url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1080&q=80",
-    alt: "Laptop menampilkan kode pemrograman di meja kerja",
+    url: "/hero/slide-2.jpg",
+    alt: "Laptop hitam menampilkan baris kode dengan nuansa navy blue",
     label: "Coding Assistant",
     prompt: "Bantu rapikan fungsi TypeScript ini agar lebih cepat dan bersih...",
   },
   {
-    url: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1080&q=80",
-    alt: "Seseorang menulis draf dengan pena di meja kerja minimalis",
+    url: "/hero/slide-3.jpg",
+    alt: "Tablet, stylus, dan cangkir kopi di atas meja kerja charcoal",
     label: "Writing Studio",
     prompt: "Tulis draf ringkasan eksekutif untuk presentasi besok pagi...",
   },
   {
-    url: "https://images.unsplash.com/photo-1497032628192-86f99bcd76bc?auto=format&fit=crop&w=1080&q=80",
-    alt: "Meja kerja modern dengan laptop dan secangkir kopi",
+    url: "/hero/slide-4.jpg",
+    alt: "Prisma kaca gelap membiaskan cahaya navy blue di latar charcoal",
     label: "Deep Thinking",
     prompt: "Bandingkan dua strategi peluncuran ini dari sisi risiko & biaya...",
   },
