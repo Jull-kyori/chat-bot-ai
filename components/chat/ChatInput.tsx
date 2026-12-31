@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, KeyboardEvent, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
   Brain,
@@ -175,45 +176,60 @@ export function ChatInput({
   return (
     <div className="chat-composer relative w-full max-w-[780px] rounded-3xl border border-border-subtle bg-bg-surface p-3.5 sm:p-4 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
       <input ref={fileInputRef} type="file" accept={ATTACHMENT_ACCEPT} multiple className="hidden" onChange={handleFiles} />
-      {attachments.length > 0 && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {attachments.map((file, index) => {
-            const kind = detectPreviewKind(file.name, file.type);
-            const Icon =
-              kind === "image"
-                ? FileImage
-                : kind === "text"
-                  ? FileText
-                  : kind === "docx"
-                    ? FileType
-                    : FileIcon;
-            return (
-              <div
-                key={`${file.name}-${index}`}
-                className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/70 px-2 py-1.5 text-xs text-text-secondary"
-              >
-                <button
-                  type="button"
-                  onClick={() => onPreviewAttachment?.(file)}
-                  title={`Pratinjau ${file.name}`}
-                  className="flex min-w-0 items-center gap-2 text-left transition-colors hover:text-text-primary cursor-pointer"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-accent-coral" />
-                  <span className="max-w-36 truncate">{file.name}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Hapus ${file.name}`}
-                  onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                  className="cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {attachments.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-3 flex flex-wrap gap-2 overflow-hidden"
+          >
+            <AnimatePresence initial={false}>
+              {attachments.map((file, index) => {
+                const kind = detectPreviewKind(file.name, file.type);
+                const Icon =
+                  kind === "image"
+                    ? FileImage
+                    : kind === "text"
+                      ? FileText
+                      : kind === "docx"
+                        ? FileType
+                        : FileIcon;
+                return (
+                  <motion.div
+                    key={`${file.name}-${index}`}
+                    layout
+                    initial={{ opacity: 0, scale: 0.92, y: 4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated/70 px-2 py-1.5 text-xs text-text-secondary"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onPreviewAttachment?.(file)}
+                      title={`Pratinjau ${file.name}`}
+                      className="flex min-w-0 items-center gap-2 text-left transition-colors hover:text-text-primary cursor-pointer"
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-accent-coral" />
+                      <span className="max-w-36 truncate">{file.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus ${file.name}`}
+                      onClick={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                      className="rounded p-0.5 transition-colors hover:bg-bg-elevated-hover hover:text-text-primary cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <textarea
         ref={textareaRef}
         rows={1}
@@ -242,7 +258,7 @@ export function ChatInput({
             <Plus className="h-4 w-4" />
           </button>
 
-          <div className="inline-flex items-center rounded-xl border border-border-subtle bg-bg-main/60 p-0.5 text-xs">
+          <div className="relative inline-flex items-center rounded-xl border border-border-subtle bg-bg-main/60 p-0.5 text-xs">
             {(["chat", "cowork"] as const).map((tab) => {
               const active = mode === tab;
               return (
@@ -251,20 +267,29 @@ export function ChatInput({
                   type="button"
                   onClick={() => setMode(tab)}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 font-medium capitalize transition-colors cursor-pointer",
+                    "relative rounded-lg px-2.5 py-1 font-medium capitalize transition-colors cursor-pointer",
                     active
-                      ? "bg-bg-elevated text-text-primary"
+                      ? "text-text-primary"
                       : "text-text-secondary hover:text-text-primary"
                   )}
                 >
-                  {tab === "chat" ? "Chat" : "Cowork"}
+                  {active && (
+                    <motion.span
+                      layoutId="chat-mode-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-bg-elevated shadow-sm"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{tab === "chat" ? "Chat" : "Cowork"}</span>
                 </button>
               );
             })}
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={() => setReasoning((prev) => !prev)}
             aria-pressed={reasoning}
             title={
@@ -273,7 +298,7 @@ export function ChatInput({
                 : "Aktifkan Mode Berpikir agar model menalar dulu sebelum menjawab"
             }
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all duration-200 cursor-pointer",
               reasoning
                 ? "border-accent-coral/40 bg-accent-coral/10 text-accent-coral"
                 : "border-border-subtle bg-bg-elevated/60 text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
@@ -281,7 +306,7 @@ export function ChatInput({
           >
             <Brain className="h-3.5 w-3.5" />
             <span>Mode Berpikir</span>
-          </button>
+          </motion.button>
         </div>
 
         {/* Kanan: Pemilih Model + Mikrofon + Tombol Kirim */}
@@ -296,39 +321,52 @@ export function ChatInput({
               <span>
                 {selectedModel.name} · {selectedModel.tier}
               </span>
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-200",
+                  modelDropdownOpen && "rotate-180"
+                )}
+              />
             </button>
 
-            {modelDropdownOpen && (
-              <div className="absolute right-0 bottom-10 z-30 w-64 rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl">
-                {AI_MODELS.map((model) => {
-                  const active = model.id === selectedModelId;
-                  return (
-                    <button
-                      key={model.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedModelId(model.id);
-                        setModelDropdownOpen(false);
-                      }}
-                      className={cn(
-                        "flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors cursor-pointer",
-                        active
-                          ? "bg-bg-elevated text-text-primary"
-                          : "text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary"
-                      )}
-                    >
-                      <span className="text-xs font-medium text-text-primary">
-                        {model.name} · {model.tier}
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-text-muted">
-                        {model.description}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <AnimatePresence>
+              {modelDropdownOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute right-0 bottom-10 z-30 w-64 origin-bottom-right rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl"
+                >
+                  {AI_MODELS.map((model) => {
+                    const active = model.id === selectedModelId;
+                    return (
+                      <button
+                        key={model.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedModelId(model.id);
+                          setModelDropdownOpen(false);
+                        }}
+                        className={cn(
+                          "flex w-full flex-col rounded-xl px-3 py-2 text-left transition-colors cursor-pointer",
+                          active
+                            ? "bg-bg-elevated text-text-primary"
+                            : "text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary"
+                        )}
+                      >
+                        <span className="text-xs font-medium text-text-primary">
+                          {model.name} · {model.tier}
+                        </span>
+                        <span className="mt-0.5 text-[11px] text-text-muted">
+                          {model.description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Tombol Mikrofon + Chevron kecil */}

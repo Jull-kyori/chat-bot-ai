@@ -628,13 +628,17 @@ function ChatWorkspaceInner({
                     <motion.button
                       key={item.label}
                       type="button"
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.25, delay: 0.08 + idx * 0.05 }}
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.98 }}
+                      transition={{
+                        duration: 0.3,
+                        delay: 0.06 + idx * 0.05,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      whileHover={{ y: -2, scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => handleSend(item.prompt)}
-                      className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface/75 px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface/75 px-3.5 py-1.5 text-xs font-medium text-text-secondary transition-colors duration-200 hover:border-border-strong hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
                     >
                       <Icon className="h-3.5 w-3.5 text-accent-coral" />
                       <span>{item.label}</span>

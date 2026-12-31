@@ -82,45 +82,56 @@ function ZoomMenu({
         className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
       >
         <span className="tabular-nums">{zoom}%</span>
-        <ChevronDown className="h-3.5 w-3.5" />
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-200",
+            open && "rotate-180"
+          )}
+        />
       </button>
 
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-30"
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
-          <ul
-            role="listbox"
-            aria-label="Pilih zoom"
-            className="absolute right-0 top-9 z-40 w-28 rounded-xl border border-border-subtle bg-bg-card-dark p-1 shadow-2xl"
-          >
-            {ZOOM_OPTIONS.map((option) => (
-              <li key={option}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={option === zoom}
-                  onClick={() => {
-                    onChange(option);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors cursor-pointer",
-                    option === zoom
-                      ? "bg-bg-elevated text-text-primary"
-                      : "text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary"
-                  )}
-                >
-                  <span className="tabular-nums">{option}%</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <AnimatePresence>
+        {open && (
+          <>
+            <div
+              className="fixed inset-0 z-30"
+              onClick={() => setOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.ul
+              role="listbox"
+              aria-label="Pilih zoom"
+              initial={{ opacity: 0, y: -4, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.96 }}
+              transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute right-0 top-9 z-40 w-28 origin-top-right rounded-xl border border-border-subtle bg-bg-card-dark p-1 shadow-2xl"
+            >
+              {ZOOM_OPTIONS.map((option) => (
+                <li key={option}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={option === zoom}
+                    onClick={() => {
+                      onChange(option);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors cursor-pointer",
+                      option === zoom
+                        ? "bg-bg-elevated text-text-primary"
+                        : "text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary"
+                    )}
+                  >
+                    <span className="tabular-nums">{option}%</span>
+                  </button>
+                </li>
+              ))}
+            </motion.ul>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
