@@ -318,7 +318,7 @@ export function LoginCard() {
         ))}
       </div>
 
-      <form onSubmit={handleEmailSubmit} noValidate className="flex flex-col gap-2.5">
+      <form onSubmit={handleEmailSubmit} noValidate className="flex min-h-[212px] flex-col gap-2.5">
         {mode === "register" && (
           <input
             type="text"
@@ -380,7 +380,7 @@ export function LoginCard() {
         <button
           type="submit"
           disabled={loadingAction !== null}
-          className={primaryButtonClass}
+          className={cn(primaryButtonClass, "mt-auto")}
         >
           {loadingAction === "email" && <Loader2 className="h-4 w-4 animate-spin" />}
           <span>
