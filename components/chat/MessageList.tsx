@@ -28,9 +28,46 @@ export function MessageList({
   onFeedback,
   onPreviewAttachment,
 }: MessageListProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
+  const prevCountRef = useRef(messages.length);
+
+  const handleScroll = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = distanceFromBottom < 120;
+  };
 
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const isNewMessage = messages.length > prevCountRef.current;
+    prevCountRef.current = messages.length;
+
+    if (isNewMessage) {
+      stickToBottomRef.current = true;
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return;
+    }
+
+    if (!stickToBottomRef.current) return;
+
+    if (isStreaming) {
+      // Selama streaming, gunakan scroll Top langsung per frame agar tidak patah-patah
+      // akibat animasi scrollIntoView("smooth") yang ter-reset tiap chunk SSE.
+      const frame = window.requestAnimationFrame(() => {
+        const target = el.scrollHeight - el.clientHeight;
+        const delta = target - el.scrollTop;
+        if (delta > 1) {
+          el.scrollTop = delta > 240 ? target : el.scrollTop + delta * 0.35;
+        }
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isStreaming, errorMessage]);
 
@@ -39,7 +76,11 @@ export function MessageList({
     .find((m) => m.role === "assistant")?.id;
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+    <div
+      ref={containerRef}
+      onScroll={handleScroll}
+      className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+    >
       <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-6">
         {messages.map((msg, index) => {
           const isLastAssistant = msg.id === lastAssistantId;
