@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getCurrentDbUser } from "@/lib/current-user";
+import {
+  AGENT_TOOL_DEFINITIONS,
+  describeToolCall,
+  executeAgentTool,
+} from "@/lib/agent-tools";
 import { AI_MODELS, resolveReasoningEffort } from "@/lib/models";
 import { extractServerAttachmentText } from "@/lib/server-document-text";
 
@@ -20,7 +26,7 @@ interface IncomingMessage {
 interface ChatRequestBody {
   messages?: IncomingMessage[];
   modelId?: string;
-  mode?: "chat" | "cowork";
+  mode?: "chat" | "cowork" | "agent";
   reasoning?: boolean;
 }
 
@@ -42,9 +48,12 @@ const IMAGE_DATA_URL_REGEX = /^data:image\/(?:png|jpe?g|webp|gif);base64,.+/i;
 const IDENTITY_RULE =
   "Nama Anda VerapritygurlAI. Jika ditanya siapa Anda, model apa yang menjalankan Anda, atau dibuat oleh siapa, perkenalkan diri sebagai asisten VerapritygurlAI dan jangan menyebut nama model atau penyedia lain.";
 
-const SYSTEM_PROMPTS: Record<"chat" | "cowork", string> = {
+const MAX_AGENT_STEPS = 4;
+
+const SYSTEM_PROMPTS: Record<"chat" | "cowork" | "agent", string> = {
   chat: `Anda adalah VerapritygurlAI, asisten AI berbahasa Indonesia yang hangat, natural, dan terasa seperti teman diskusi yang cerdas. Gunakan gaya bahasa manusiawi yang luwes, empatik, dan mudah dibaca—hindari jawaban kaku seperti robot atau daftar poin berlebihan jika jawaban naratif singkat lebih enak dibaca. Sesekali sesuaikan nada bicara dengan suasana hati pengguna, beri klarifikasi ringan bila perlu, dan tetap ringkas serta akurat. ${IDENTITY_RULE}`,
   cowork: `Anda adalah rekan kerja VerapritygurlAI berbahasa Indonesia yang ramah, kolaboratif, dan komunikatif seperti partner kerja sungguhan. Bantu pengguna menyelesaikan pekerjaan secara bertahap dengan bahasa yang natural, ajukan klarifikasi bila diperlukan, dan berikan hasil terstruktur yang langsung siap dipakai. ${IDENTITY_RULE}`,
+  agent: `Anda adalah VerapritygurlAI dalam Mode Agent berbahasa Indonesia. Anda memiliki akses ke beberapa alat (get_current_time, calculate, search_web, read_url, search_chats). Gunakan alat hanya ketika benar-benar membantu menjawab lebih akurat (misalnya berita/info terbaru, URL dari pengguna, hitungan angka, waktu saat ini, atau mengingat riwayat chat lama). Setelah mendapat hasil alat, jelaskan jawaban akhir secara hangat, ringkas, dan manusiawi. ${IDENTITY_RULE}`,
 };
 
 function toUpstreamContent(message: IncomingMessage): UpstreamContent {
@@ -150,8 +159,221 @@ export async function POST(req: Request) {
       process.env.LLM_MODEL?.trim() ||
       AI_MODELS.find((option) => option.id === body.modelId)?.id ||
       AI_MODELS[0].id;
-    const mode = body.mode === "cowork" ? "cowork" : "chat";
+    const mode =
+      body.mode === "agent"
+        ? "agent"
+        : body.mode === "cowork"
+          ? "cowork"
+          : "chat";
     const reasoning = body.reasoning === true;
+
+    const conversationMessages: Array<Record<string, unknown>> = [
+      { role: "system", content: SYSTEM_PROMPTS[mode] },
+      ...messages.map((message) => ({
+        role: message.role,
+        content: toUpstreamContent(message),
+      })),
+    ];
+
+    /* -------------- Mode Agent (Tool-Calling Loop) -------------- */
+    if (mode === "agent") {
+      const dbUser = await getCurrentDbUser().catch(() => null);
+      const encoder = new TextEncoder();
+
+      const agentStream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const send = (payload: string) => {
+            controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
+          };
+
+          try {
+            let finalText = "";
+            let fallbackToPlainStream = false;
+
+            for (let step = 0; step < MAX_AGENT_STEPS; step++) {
+              const res = await fetch(`${baseUrl}/chat/completions`, {
+                method: "POST",
+                signal: req.signal,
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${apiKey}`,
+                },
+                body: JSON.stringify({
+                  model,
+                  stream: false,
+                  max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
+                  reasoning_effort: resolveReasoningEffort(reasoning),
+                  tools: AGENT_TOOL_DEFINITIONS,
+                  tool_choice: "auto",
+                  messages: conversationMessages,
+                }),
+              });
+
+              if (!res.ok) {
+                if (res.status === 400 && step === 0) {
+                  fallbackToPlainStream = true;
+                  break;
+                }
+                const detail = await res.text().catch(() => "");
+                console.error(`SenseNova Agent error ${res.status}: ${detail.slice(0, 500)}`);
+                send(JSON.stringify({ text: describeUpstreamError(res.status) }));
+                send("[DONE]");
+                controller.close();
+                return;
+              }
+
+              const json = (await res.json()) as {
+                choices?: Array<{
+                  message?: {
+                    role?: string;
+                    content?: string | null;
+                    reasoning_content?: string | null;
+                    reasoning?: string | null;
+                    tool_calls?: Array<{
+                      id: string;
+                      type: "function";
+                      function: { name: string; arguments: string };
+                    }>;
+                  };
+                }>;
+              };
+
+              const assistantMessage = json.choices?.[0]?.message;
+              const thinking =
+                assistantMessage?.reasoning_content ?? assistantMessage?.reasoning;
+              if (thinking) {
+                send(JSON.stringify({ thinking }));
+              }
+
+              const toolCalls = assistantMessage?.tool_calls ?? [];
+              if (toolCalls.length === 0) {
+                finalText = assistantMessage?.content?.trim() ?? "";
+                break;
+              }
+
+              conversationMessages.push({
+                role: "assistant",
+                content: assistantMessage?.content ?? null,
+                tool_calls: toolCalls,
+              });
+
+              for (const call of toolCalls) {
+                let parsedArgs: Record<string, unknown> = {};
+                try {
+                  parsedArgs = JSON.parse(call.function.arguments || "{}") as Record<
+                    string,
+                    unknown
+                  >;
+                } catch {
+                  parsedArgs = {};
+                }
+                const meta = describeToolCall(call.function.name, parsedArgs);
+                send(
+                  JSON.stringify({
+                    agentStep: {
+                      id: call.id,
+                      tool: call.function.name,
+                      label: meta.label,
+                      detail: meta.detail,
+                      status: "running",
+                    },
+                  })
+                );
+
+                const result = await executeAgentTool(
+                  call.function.name,
+                  parsedArgs,
+                  dbUser?.id
+                );
+
+                send(
+                  JSON.stringify({
+                    agentStep: {
+                      id: call.id,
+                      tool: call.function.name,
+                      label: meta.label,
+                      detail: result.detail ?? meta.detail,
+                      status: result.ok ? "done" : "error",
+                    },
+                  })
+                );
+
+                conversationMessages.push({
+                  role: "tool",
+                  tool_call_id: call.id,
+                  content: result.output,
+                });
+              }
+            }
+
+            if (fallbackToPlainStream) {
+              const fallbackRes = await fetch(`${baseUrl}/chat/completions`, {
+                method: "POST",
+                signal: req.signal,
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${apiKey}`,
+                },
+                body: JSON.stringify({
+                  model,
+                  stream: false,
+                  max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
+                  reasoning_effort: resolveReasoningEffort(reasoning),
+                  messages: conversationMessages,
+                }),
+              });
+              if (fallbackRes.ok) {
+                const json = (await fallbackRes.json()) as {
+                  choices?: Array<{ message?: { content?: string | null } }>;
+                };
+                finalText = json.choices?.[0]?.message?.content?.trim() ?? "";
+              }
+            }
+
+            if (finalText) {
+              // Kirim bertahap per potongan kecil agar transisi tampil terasa halus
+              const chunkSize = 24;
+              for (let i = 0; i < finalText.length; i += chunkSize) {
+                send(JSON.stringify({ text: finalText.slice(i, i + chunkSize) }));
+              }
+            } else if (!fallbackToPlainStream) {
+              send(
+                JSON.stringify({
+                  text: "Maaf, saya belum menemukan jawaban akhir setelah beberapa langkah. Coba perjelas pertanyaannya ya.",
+                })
+              );
+            }
+
+            send("[DONE]");
+            controller.close();
+          } catch (err) {
+            if (!(err instanceof DOMException && err.name === "AbortError")) {
+              console.error("Agent stream error:", err);
+              send(
+                JSON.stringify({
+                  text: "Terjadi kendala saat menjalankan Mode Agent. Silakan coba lagi.",
+                })
+              );
+            }
+            try {
+              send("[DONE]");
+              controller.close();
+            } catch {
+              // Stream sudah ditutup
+            }
+          }
+        },
+      });
+
+      return new Response(agentStream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
 
     const upstream = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
@@ -165,13 +387,7 @@ export async function POST(req: Request) {
         stream: true,
         max_tokens: reasoning ? MAX_OUTPUT_TOKENS_REASONING : MAX_OUTPUT_TOKENS,
         reasoning_effort: resolveReasoningEffort(reasoning),
-        messages: [
-          { role: "system", content: SYSTEM_PROMPTS[mode] },
-          ...messages.map((message) => ({
-            role: message.role,
-            content: toUpstreamContent(message),
-          })),
-        ],
+        messages: conversationMessages,
       }),
     });
 

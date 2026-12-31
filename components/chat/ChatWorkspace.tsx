@@ -18,6 +18,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ChatInput } from "@/components/chat/ChatInput";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
 import { ChatMessage } from "@/components/chat/MessageBubble";
+import type { AgentStepPayload } from "@/lib/agent-tools";
 import { MessageList } from "@/components/chat/MessageList";
 import { SearchModal } from "@/components/chat/SearchModal";
 import { Sidebar, SidebarChatItem } from "@/components/chat/Sidebar";
@@ -106,7 +107,7 @@ function ChatWorkspaceInner({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [incognito, setIncognito] = useState(false);
   const [lastModelId, setLastModelId] = useState(DEFAULT_MODEL_ID);
-  const [lastMode, setLastMode] = useState<"chat" | "cowork">("chat");
+  const [lastMode, setLastMode] = useState<"chat" | "cowork" | "agent">("chat");
   const [lastReasoning, setLastReasoning] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -207,7 +208,7 @@ function ChatWorkspaceInner({
     historyToSend: ChatMessage[],
     assistantId: string,
     modelId: string,
-    mode: "chat" | "cowork",
+    mode: "chat" | "cowork" | "agent",
     persistedChatId?: string,
     reasoning = false
   ) => {
@@ -285,7 +286,23 @@ function ChatWorkspaceInner({
             const parsed = JSON.parse(payload) as {
               text?: string;
               thinking?: string;
+              agentStep?: AgentStepPayload;
             };
+            if (parsed.agentStep) {
+              const incoming = parsed.agentStep;
+              setMessages((prev) =>
+                prev.map((m) => {
+                  if (m.id !== assistantId) return m;
+                  const existing = m.agentSteps ?? [];
+                  const idx = existing.findIndex((s) => s.id === incoming.id);
+                  const nextSteps =
+                    idx >= 0
+                      ? existing.map((s, i) => (i === idx ? incoming : s))
+                      : [...existing, incoming];
+                  return { ...m, agentSteps: nextSteps };
+                })
+              );
+            }
             if (parsed.thinking) {
               accumulatedThinking += parsed.thinking;
               setMessages((prev) =>
@@ -348,7 +365,7 @@ function ChatWorkspaceInner({
   const handleSend = async (
     text: string,
     modelId: string = lastModelId,
-    mode: "chat" | "cowork" = lastMode,
+    mode: "chat" | "cowork" | "agent" = lastMode,
     attachments: ChatAttachment[] = [],
     reasoning: boolean = lastReasoning
   ) => {

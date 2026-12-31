@@ -24,7 +24,7 @@ import {
 } from "@/lib/preview-kind";
 import { cn } from "@/lib/utils";
 
-type InteractionMode = "chat" | "cowork";
+type InteractionMode = "chat" | "cowork" | "agent";
 
 export interface ChatAttachment {
   name: string;
@@ -259,13 +259,18 @@ export function ChatInput({
           </button>
 
           <div className="relative inline-flex items-center rounded-xl border border-border-subtle bg-bg-main/60 p-0.5 text-xs">
-            {(["chat", "cowork"] as const).map((tab) => {
+            {(["chat", "cowork", "agent"] as const).map((tab) => {
               const active = mode === tab;
               return (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setMode(tab)}
+                  title={
+                    tab === "agent"
+                      ? "Mode Agent: bisa mencari web, membaca link, menghitung, cek waktu, & mencari riwayat chat"
+                      : undefined
+                  }
                   className={cn(
                     "relative rounded-lg px-2.5 py-1 font-medium capitalize transition-colors cursor-pointer",
                     active
@@ -281,7 +286,9 @@ export function ChatInput({
                       aria-hidden="true"
                     />
                   )}
-                  <span className="relative z-10">{tab === "chat" ? "Chat" : "Cowork"}</span>
+                  <span className="relative z-10">
+                    {tab === "chat" ? "Chat" : tab === "cowork" ? "Cowork" : "Agent"}
+                  </span>
                 </button>
               );
             })}

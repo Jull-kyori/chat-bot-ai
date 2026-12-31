@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   File as FileIcon,
   FileText,
   FileType,
+  Loader2,
   RotateCcw,
   Sparkles,
   ThumbsDown,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BrandLogo } from "@/components/BrandLogo";
+import type { AgentStepPayload } from "@/lib/agent-tools";
 import { cn } from "@/lib/utils";
 import { detectPreviewKind } from "@/lib/preview-kind";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
@@ -29,8 +32,38 @@ export interface ChatMessage {
   content: string;
   thinking?: string;
   thinkingSeconds?: number;
+  agentSteps?: AgentStepPayload[];
   attachments?: ChatAttachment[];
   feedback?: "up" | "down" | null;
+}
+
+function AgentStepsList({ steps }: { steps?: AgentStepPayload[] }) {
+  if (!steps?.length) return null;
+  return (
+    <div className="mb-3 flex flex-col gap-1.5">
+      {steps.map((step) => (
+        <motion.div
+          key={step.id}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-flex w-fit max-w-full items-center gap-2 rounded-xl border border-border-subtle/80 bg-bg-surface/75 px-3 py-1.5 text-xs text-text-secondary"
+        >
+          {step.status === "running" ? (
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-accent-coral" aria-hidden="true" />
+          ) : step.status === "done" ? (
+            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+          )}
+          <span className="shrink-0 font-medium text-text-primary/90">{step.label}</span>
+          {step.detail && (
+            <span className="truncate text-[11px] text-text-muted">{step.detail}</span>
+          )}
+        </motion.div>
+      ))}
+    </div>
+  );
 }
 
 const PHRASE_POOLS = {
@@ -416,6 +449,7 @@ export function MessageBubble({
       </div>
 
       <div className="min-w-0 flex-1">
+        <AgentStepsList steps={message.agentSteps} />
         <ThinkingIndicator
           thinking={message.thinking}
           thinkingSeconds={message.thinkingSeconds}
