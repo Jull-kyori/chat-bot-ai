@@ -10,10 +10,15 @@ import {
   FileImage,
   FileText,
   FileType,
+  Globe,
+  ImagePlus,
   Mic,
+  Paperclip,
   Plus,
-  X,
+  Search,
+  Sparkles,
   Square,
+  X,
 } from "lucide-react";
 import { AI_MODELS, DEFAULT_MODEL_ID } from "@/lib/models";
 import {
@@ -63,11 +68,13 @@ export function ChatInput({
   const [reasoning, setReasoning] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState(DEFAULT_MODEL_ID);
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const selectedModel =
@@ -173,9 +180,34 @@ export function ChatInput({
     }
   };
 
+  const insertTemplate = (template: string, switchToAgent = false) => {
+    setContextMenuOpen(false);
+    if (switchToAgent) setMode("agent");
+    setValue((prev) => (prev.trim() ? `${prev.trim()} ${template}` : template));
+    window.requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      adjustHeight();
+    });
+  };
+
   return (
     <div className="chat-composer relative w-full max-w-[780px] rounded-3xl border border-border-subtle bg-bg-surface p-3.5 sm:p-4 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
-      <input ref={fileInputRef} type="file" accept={ATTACHMENT_ACCEPT} multiple className="hidden" onChange={handleFiles} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ATTACHMENT_ACCEPT}
+        multiple
+        className="hidden"
+        onChange={handleFiles}
+      />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleFiles}
+      />
       <AnimatePresence initial={false}>
         {attachments.length > 0 && (
           <motion.div
@@ -246,17 +278,150 @@ export function ChatInput({
 
       {/* Baris Bawah Kontrol */}
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-        {/* Kiri: Lampiran + Segmented Chat | Cowork */}
+        {/* Kiri: Menu Tambah Konteks (+) + Segmented Chat | Cowork | Agent */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            aria-label="Lampirkan berkas"
-            title="Lampirkan gambar atau dokumen: PDF, DOCX, TXT, MD, CSV, JSON (maks. 5 MB)"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-subtle bg-bg-elevated/60 text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+          <div className="relative">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                setModelDropdownOpen(false);
+                setContextMenuOpen((prev) => !prev);
+              }}
+              aria-haspopup="menu"
+              aria-expanded={contextMenuOpen}
+              aria-label="Tambah konteks"
+              title="Tambah berkas, gambar, atau aksi cepat"
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-xl border transition-colors cursor-pointer",
+                contextMenuOpen
+                  ? "border-accent-coral/50 bg-accent-coral/15 text-accent-coral"
+                  : "border-border-subtle bg-bg-elevated/60 text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
+              )}
+            >
+              <Plus
+                className={cn(
+                  "h-4 w-4 transition-transform duration-200",
+                  contextMenuOpen && "rotate-45"
+                )}
+              />
+            </motion.button>
+
+            <AnimatePresence>
+              {contextMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setContextMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <motion.div
+                    role="menu"
+                    aria-label="Tambah konteks"
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute bottom-10 left-0 z-30 w-56 origin-bottom-left rounded-2xl border border-border-subtle bg-bg-card-dark p-1.5 shadow-2xl"
+                  >
+                    <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-text-muted">
+                      Tambah Konteks
+                    </p>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setContextMenuOpen(false);
+                        fileInputRef.current?.click();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <Paperclip className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span className="flex-1">Berkas</span>
+                      <span className="text-[10px] font-normal text-text-muted">
+                        PDF, DOCX, TXT
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setContextMenuOpen(false);
+                        imageInputRef.current?.click();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <ImagePlus className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span>Gambar</span>
+                    </button>
+
+                    <div className="my-1 h-px bg-border-subtle/70" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => insertTemplate("Baca dan ringkas halaman ini: https://", true)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <Globe className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span className="flex-1">Baca Tautan</span>
+                      <span className="text-[10px] font-normal text-accent-coral">
+                        Agent
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => insertTemplate("Cari info terbaru tentang ", true)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <Search className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span className="flex-1">Cari di Web</span>
+                      <span className="text-[10px] font-normal text-accent-coral">
+                        Agent
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => insertTemplate("Ringkas poin penting dari ")}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span>Ringkas Cepat</span>
+                    </button>
+
+                    <div className="my-1 h-px bg-border-subtle/70" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setReasoning((prev) => !prev);
+                        setContextMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                    >
+                      <Brain className="h-4 w-4 shrink-0 text-text-secondary" />
+                      <span className="flex-1">Mode Berpikir</span>
+                      <span
+                        className={cn(
+                          "text-[10px] font-medium",
+                          reasoning ? "text-accent-coral" : "text-text-muted"
+                        )}
+                      >
+                        {reasoning ? "Aktif" : "Mati"}
+                      </span>
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
 
           <div className="relative inline-flex items-center rounded-xl border border-border-subtle bg-bg-main/60 p-0.5 text-xs">
             {(["chat", "cowork", "agent"] as const).map((tab) => {
