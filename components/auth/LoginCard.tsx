@@ -21,10 +21,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
 const inputClass =
-  "w-full rounded-xl border border-border-subtle bg-bg-input px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary transition-colors focus:border-accent-coral focus:outline-none focus:ring-2 focus:ring-accent-coral/30 disabled:opacity-60";
+  "w-full rounded-xl border border-border-subtle bg-bg-input px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-secondary transition-colors focus:border-accent-coral focus:outline-none focus:ring-2 focus:ring-accent-coral/30 disabled:opacity-60";
 
 const primaryButtonClass =
-  "sheen flex w-full items-center justify-center gap-2 rounded-xl bg-bg-btn-primary px-4 py-3 text-sm font-medium text-text-btn-primary transition-colors hover:bg-bg-btn-primary-hover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50";
+  "sheen flex w-full items-center justify-center gap-2 rounded-xl bg-bg-btn-primary px-4 py-2.5 text-sm font-medium text-text-btn-primary transition-colors hover:bg-bg-btn-primary-hover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50";
 
 function safeCallbackUrl(raw: string | null): string {
   if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
@@ -238,15 +238,15 @@ export function LoginCard() {
       id="login-card"
       ref={cardRef}
       onPointerMove={handleSpotlight}
-      className="spotlight-card w-full max-w-[450px] rounded-3xl border border-border-subtle bg-bg-surface p-6 sm:p-7 shadow-xl shadow-black/20"
+      className="spotlight-card w-full max-w-[440px] rounded-3xl border border-border-subtle bg-bg-surface p-5 shadow-xl shadow-black/20"
     >
       {available.demo && (
-        <div className="mb-5 rounded-2xl border border-accent-coral/30 bg-accent-coral/[0.07] p-3">
+        <div className="mb-3.5 rounded-2xl border border-accent-coral/30 bg-accent-coral/[0.07] p-2.5">
           <button
             type="button"
             onClick={handleDemo}
             disabled={loadingAction !== null}
-            className="sheen flex w-full items-center justify-center gap-2 rounded-xl bg-accent-coral px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-coral-hover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50"
+            className="sheen flex w-full items-center justify-center gap-2 rounded-xl bg-accent-coral px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-coral-hover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50"
           >
             {loadingAction === "demo" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -255,53 +255,44 @@ export function LoginCard() {
             )}
             <span>Masuk cepat tanpa daftar</span>
           </button>
-          <p className="mt-2 text-center text-[11px] leading-relaxed text-text-secondary">
+          <p className="mt-1.5 text-center text-[11px] text-text-secondary">
             Langsung masuk sebagai Tamu, tanpa email &amp; password.
           </p>
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
-        <OAuthButton
-          provider="google"
-          label={
-            loadingAction === "google"
-              ? "Menghubungkan Google..."
-              : "Lanjutkan dengan Google"
-          }
-          badge={providersLoaded && !available.google ? "Segera hadir" : undefined}
-          disabled={!available.google || loadingAction !== null}
-          onClick={() => handleOAuth("google")}
-        />
-        <OAuthButton
-          provider="apple"
-          label={
-            loadingAction === "apple"
-              ? "Menghubungkan Apple..."
-              : "Lanjutkan dengan Apple"
-          }
-          badge={providersLoaded && !available.apple ? "Segera hadir" : undefined}
-          disabled={!available.apple || loadingAction !== null}
-          onClick={() => handleOAuth("apple")}
-        />
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <OAuthButton
+            provider="google"
+            label={loadingAction === "google" ? "Menghubungkan..." : "Google"}
+            disabled={!available.google || loadingAction !== null}
+            onClick={() => handleOAuth("google")}
+          />
+          <OAuthButton
+            provider="apple"
+            label={loadingAction === "apple" ? "Menghubungkan..." : "Apple"}
+            disabled={!available.apple || loadingAction !== null}
+            onClick={() => handleOAuth("apple")}
+          />
+        </div>
         {oauthUnavailable && (
-          <p className="text-center text-[11px] leading-relaxed text-text-muted">
-            Login Google &amp; Apple sedang disiapkan. Sementara ini gunakan tombol
-            masuk cepat atau email &amp; password di bawah.
+          <p className="text-center text-[11px] leading-snug text-text-muted">
+            Google &amp; Apple segera hadir. Gunakan masuk cepat atau email di bawah.
           </p>
         )}
       </div>
 
-      <div className="my-5 flex items-center gap-3">
+      <div className="my-3.5 flex items-center gap-3">
         <div className="h-px flex-1 bg-border-subtle" />
-        <span className="text-[11px] font-medium tracking-widest text-text-secondary uppercase">
+        <span className="text-[10px] font-medium tracking-widest text-text-muted uppercase">
           ATAU
         </span>
         <div className="h-px flex-1 bg-border-subtle" />
       </div>
 
       <div
-        className="seg-control mb-4 text-xs"
+        className="seg-control mb-3 text-xs"
         data-active={mode}
         role="tablist"
         aria-label="Pilih mode akun"
@@ -316,7 +307,7 @@ export function LoginCard() {
             onClick={() => switchMode(tab)}
             disabled={loadingAction !== null}
             className={cn(
-              "relative z-10 rounded-lg px-3 py-2 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed",
+              "relative z-10 rounded-lg px-3 py-1.5 font-medium transition-colors cursor-pointer disabled:cursor-not-allowed",
               mode === tab
                 ? "text-text-primary"
                 : "text-text-secondary hover:text-text-primary"
@@ -327,7 +318,7 @@ export function LoginCard() {
         ))}
       </div>
 
-      <form onSubmit={handleEmailSubmit} noValidate className="flex flex-col gap-3">
+      <form onSubmit={handleEmailSubmit} noValidate className="flex flex-col gap-2.5">
         {mode === "register" && (
           <input
             type="text"
@@ -398,7 +389,7 @@ export function LoginCard() {
         </button>
       </form>
 
-      <p className="mt-4 text-center text-xs leading-relaxed text-text-secondary">
+      <p className="mt-3 text-center text-[11px] leading-snug text-text-muted">
         Dengan melanjutkan, Anda menyatakan telah mengetahui{" "}
         <Link
           href="/privacy"

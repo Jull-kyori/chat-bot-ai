@@ -62,7 +62,7 @@ export function OAuthButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "sheen flex w-full items-center justify-center gap-2.5 rounded-xl bg-bg-elevated px-4 py-3 text-sm font-medium text-text-primary transition-colors hover:bg-bg-elevated-hover active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50",
+        "sheen flex w-full items-center justify-center gap-2 rounded-xl bg-bg-elevated px-3 py-2.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated-hover active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50",
         className
       )}
     >
