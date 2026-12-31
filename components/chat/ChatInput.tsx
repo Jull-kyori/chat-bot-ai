@@ -29,6 +29,7 @@ export interface ChatAttachment {
   name: string;
   type: string;
   data: string;
+  extractedText?: string;
 }
 
 interface ChatInputProps {

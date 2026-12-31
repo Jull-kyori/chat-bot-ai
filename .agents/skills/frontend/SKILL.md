@@ -68,7 +68,7 @@ Letakkan komponen baru sesuai domainnya:
 - **Lampiran chat:**
   - Jenis yang didukung via `ATTACHMENT_ACCEPT`: gambar, PDF, DOCX, TXT, MD, CSV, JSON (maks. 5 MB).
   - Chip lampiran di composer maupun item di `MessageBubble` (thumbnail gambar / kartu dokumen) harus dapat diklik untuk membuka pratinjau kanan.
-  - Di `/api/chat`, berkas non-gambar tidak dikirim ke model — hanya nama berkasnya yang disertakan di prompt.
+  - Di `/api/chat`, isi dokumen non-gambar ikut dikirim ke model: PDF/teks diekstrak di klien via `lib/extract-document-text.ts` (`pdfjs-dist`), sedangkan DOCX/teks juga didukung di server via `lib/server-document-text.ts` (`node:zlib`, tanpa dependency tambahan).
 
 Aturan penulisan komponen:
 

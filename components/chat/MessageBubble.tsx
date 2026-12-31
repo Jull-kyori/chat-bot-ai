@@ -1,20 +1,23 @@
 "use client";
 
-import { Children, isValidElement, ReactNode, useState } from "react";
+import { Children, isValidElement, ReactNode, useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   Copy,
   File as FileIcon,
   FileText,
   FileType,
   RotateCcw,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
 import { detectPreviewKind } from "@/lib/preview-kind";
@@ -24,8 +27,120 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  thinking?: string;
+  thinkingSeconds?: number;
   attachments?: ChatAttachment[];
   feedback?: "up" | "down" | null;
+}
+
+const THINKING_PHRASES_DEFAULT = [
+  "Sedang memahami pertanyaanmu…",
+  "Menyusun ide dan konteks…",
+  "Merangkai jawaban yang pas…",
+  "Hampir siap…",
+];
+
+const THINKING_PHRASES_DEEP = [
+  "Sedang berpikir…",
+  "Menimbang beberapa sudut pandang…",
+  "Menyusun langkah terbaik…",
+  "Merapikan jawaban…",
+];
+
+function ThinkingIndicator({
+  thinking,
+  thinkingSeconds,
+  isThinking,
+  hasContent,
+}: {
+  thinking?: string;
+  thinkingSeconds?: number;
+  isThinking: boolean;
+  hasContent: boolean;
+}) {
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+
+  const phrases = thinking ? THINKING_PHRASES_DEEP : THINKING_PHRASES_DEFAULT;
+
+  useEffect(() => {
+    if (!isThinking) return;
+    const phraseTimer = window.setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % phrases.length);
+    }, 2200);
+    const tickTimer = window.setInterval(() => {
+      setElapsed((prev) => prev + 1);
+    }, 1000);
+    return () => {
+      window.clearInterval(phraseTimer);
+      window.clearInterval(tickTimer);
+    };
+  }, [isThinking, phrases.length]);
+
+  const hasReasoningText = Boolean(thinking?.trim());
+  const isExpanded = manualOpen !== null ? manualOpen : isThinking && hasReasoningText;
+  const shownSeconds = thinkingSeconds ?? elapsed;
+
+  const label = isThinking
+    ? phrases[phraseIndex]
+    : shownSeconds > 0
+      ? `Berpikir selama ${shownSeconds} detik`
+      : "Proses berpikir";
+
+  if (!isThinking && !hasReasoningText) return null;
+
+  return (
+    <div className={cn(hasContent ? "mb-3" : "mb-1")}>
+      <div className="inline-flex max-w-full items-center gap-1.5">
+        {hasReasoningText ? (
+          <button
+            type="button"
+            onClick={() => setManualOpen(!isExpanded)}
+            className="group/think inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-elevated/70 hover:text-text-primary cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-coral" aria-hidden="true" />
+            <span className={cn(isThinking && "thinking-shimmer")}>{label}</span>
+            {isThinking && shownSeconds > 0 && (
+              <span className="tabular-nums text-[11px] text-text-muted">
+                {shownSeconds}d
+              </span>
+            )}
+            {isExpanded ? (
+              <ChevronDown className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+            )}
+          </button>
+        ) : (
+          <div className="inline-flex items-center gap-2 py-1 text-sm">
+            <span className="thinking-shimmer font-medium">{label}</span>
+            {shownSeconds >= 2 && (
+              <span className="tabular-nums text-xs text-text-muted">
+                {shownSeconds}d
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <AnimatePresence initial={false}>
+        {isExpanded && hasReasoningText && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <div className="mt-1.5 ml-2 max-h-60 overflow-y-auto border-l-2 border-border-subtle pl-3.5 pr-2 py-1 text-xs sm:text-[13px] leading-relaxed text-text-secondary whitespace-pre-wrap break-words">
+              {thinking}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 interface MessageBubbleProps {
@@ -208,6 +323,14 @@ export function MessageBubble({
       </div>
 
       <div className="min-w-0 flex-1">
+        <ThinkingIndicator
+          thinking={message.thinking}
+          thinkingSeconds={message.thinkingSeconds}
+          isThinking={isStreaming && !message.content}
+          hasContent={Boolean(message.content)}
+        />
+
+        {(message.content || !isStreaming) && (
         <div className="namabot-prose text-sm sm:text-[15px] leading-relaxed text-text-primary">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
@@ -259,8 +382,9 @@ export function MessageBubble({
             {message.content || (isStreaming ? "" : "...")}
           </ReactMarkdown>
 
-          {isStreaming && <span aria-hidden="true" className="stream-caret" />}
+          {isStreaming && message.content && <span aria-hidden="true" className="stream-caret" />}
         </div>
+        )}
 
         {/* Tombol aksi di bawah pesan AI */}
         {!isStreaming && message.content && (

@@ -23,6 +23,7 @@ import { SearchModal } from "@/components/chat/SearchModal";
 import { Sidebar, SidebarChatItem } from "@/components/chat/Sidebar";
 import { PreviewPanel } from "@/components/preview/PreviewPanel";
 import { PreviewProvider, usePreview } from "@/components/preview/preview-context";
+import { extractClientDocumentText } from "@/lib/extract-document-text";
 import { detectPreviewKind } from "@/lib/preview-kind";
 import { DEFAULT_MODEL_ID } from "@/lib/models";
 import { cn } from "@/lib/utils";
@@ -216,8 +217,32 @@ function ChatWorkspaceInner({
     const controller = new AbortController();
     abortRef.current = controller;
     let accumulated = "";
+    let accumulatedThinking = "";
+    const startedAt = Date.now();
+    let thinkingDoneAt: number | null = null;
 
     try {
+      // Ekstrak teks PDF / berkas teks di klien sebelum dikirim ke /api/chat
+      // agar model bisa membaca isinya tanpa perlu menjalankan pdfjs di server Vercel.
+      const preparedMessages = await Promise.all(
+        historyToSend.map(async (m) => {
+          if (!m.attachments?.length) {
+            return { role: m.role, content: m.content, attachments: m.attachments };
+          }
+          const attachments = await Promise.all(
+            m.attachments.map(async (attachment) => {
+              const kind = detectPreviewKind(attachment.name, attachment.type);
+              if (kind === "image" || kind === "docx" || kind === "other") {
+                return attachment;
+              }
+              const extractedText = await extractClientDocumentText(attachment);
+              return extractedText ? { ...attachment, extractedText } : attachment;
+            })
+          );
+          return { role: m.role, content: m.content, attachments };
+        })
+      );
+
       const res = await fetch("/api/chat", {
         method: "POST",
         signal: controller.signal,
@@ -226,11 +251,7 @@ function ChatWorkspaceInner({
           modelId,
           mode,
           reasoning,
-          messages: historyToSend.map((m) => ({
-            role: m.role,
-            content: m.content,
-            attachments: m.attachments,
-          })),
+          messages: preparedMessages,
         }),
       });
 
@@ -261,13 +282,38 @@ function ChatWorkspaceInner({
           if (!payload || payload === "[DONE]") continue;
 
           try {
-            const parsed = JSON.parse(payload) as { text?: string };
+            const parsed = JSON.parse(payload) as {
+              text?: string;
+              thinking?: string;
+            };
+            if (parsed.thinking) {
+              accumulatedThinking += parsed.thinking;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, thinking: accumulatedThinking }
+                    : m
+                )
+              );
+            }
             if (parsed.text) {
+              if (thinkingDoneAt === null) {
+                thinkingDoneAt = Date.now();
+              }
+              const thinkingSeconds = Math.max(
+                1,
+                Math.round((thinkingDoneAt - startedAt) / 1000)
+              );
               accumulated += parsed.text;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
-                    ? { ...m, content: m.content + parsed.text }
+                    ? {
+                        ...m,
+                        content: m.content + parsed.text,
+                        thinkingSeconds:
+                          m.thinkingSeconds ?? thinkingSeconds,
+                      }
                     : m
                 )
               );

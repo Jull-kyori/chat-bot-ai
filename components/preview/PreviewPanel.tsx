@@ -230,11 +230,11 @@ export function PreviewPanel() {
           animate={{ width: panelWidth, opacity: 1 }}
           exit={{ width: 0, opacity: 0 }}
           transition={panelDragging ? { duration: 0 } : { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-          className="preview-panel relative z-20 flex h-full shrink-0 overflow-hidden border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] lg:static"
+          className="preview-panel relative z-20 flex h-full shrink-0 border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] max-lg:overflow-hidden lg:relative"
           aria-label="Panel pratinjau berkas"
         >
           <div
-            className="flex h-full min-w-0 flex-1 flex-col max-lg:w-full!"
+            className="flex h-full min-w-0 flex-1 flex-col overflow-hidden max-lg:w-full!"
             style={{ width: panelWidth }}
           >
             {/* Baris Tab */}
@@ -323,12 +323,21 @@ export function PreviewPanel() {
             aria-label="Atur lebar panel pratinjau"
             title="Tarik untuk mengubah lebar panel · klik dua kali untuk reset"
             className={cn(
-              "absolute inset-y-0 left-0 z-30 w-1.5 cursor-col-resize touch-none max-lg:hidden",
-              "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-transparent before:transition-colors",
-              "hover:before:bg-accent-coral/70 focus-visible:before:bg-accent-coral",
+              "group/resize absolute inset-y-0 -left-1.5 z-30 flex w-3 items-center justify-center cursor-col-resize touch-none max-lg:hidden",
+              "before:absolute before:inset-y-0 before:left-1/2 before:w-0.5 before:-translate-x-1/2 before:bg-transparent before:transition-colors",
+              "hover:before:bg-accent-coral/80 focus-visible:before:bg-accent-coral",
               panelDragging && "before:bg-accent-coral"
             )}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-10 w-1 rounded-full bg-border-strong/70 opacity-60 transition-all",
+                "group-hover/resize:bg-accent-coral group-hover/resize:opacity-100",
+                panelDragging && "bg-accent-coral opacity-100"
+              )}
+            />
+          </div>
         </motion.aside>
       )}
     </AnimatePresence>

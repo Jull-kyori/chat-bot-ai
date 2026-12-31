@@ -256,6 +256,31 @@ body {
   }
 }
 
+/* Efek shimmer halus ala Claude untuk status berpikir */
+.thinking-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--text-muted) 0%,
+    var(--text-primary) 45%,
+    var(--accent-coral) 55%,
+    var(--text-muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: thinking-sweep 2.2s linear infinite;
+}
+
+@keyframes thinking-sweep {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: -120% 50%;
+  }
+}
+
 /* Tombol aksi pesan AI: muncul saat pesan di-hover / difokus */
 .msg-actions {
   transition: opacity 180ms ease;

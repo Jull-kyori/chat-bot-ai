@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { AI_MODELS, resolveReasoningEffort } from "@/lib/models";
+import { extractServerAttachmentText } from "@/lib/server-document-text";
 
 interface IncomingAttachment {
   name?: string;
   type?: string;
   data: string;
+  extractedText?: string;
 }
 
 interface IncomingMessage {
@@ -32,6 +34,8 @@ type UpstreamContent =
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_OUTPUT_TOKENS_REASONING = 4096;
+const MAX_DOC_TEXT_CHARS = 24_000;
+const MAX_TOTAL_DOC_TEXT_CHARS = 48_000;
 const DEFAULT_BASE_URL = "https://token.sensenova.ai/v1";
 const IMAGE_DATA_URL_REGEX = /^data:image\/(?:png|jpe?g|webp|gif);base64,.+/i;
 
@@ -39,8 +43,8 @@ const IDENTITY_RULE =
   "Nama Anda VerapritygurlAI. Jika ditanya siapa Anda, model apa yang menjalankan Anda, atau dibuat oleh siapa, perkenalkan diri sebagai asisten VerapritygurlAI dan jangan menyebut nama model atau penyedia lain.";
 
 const SYSTEM_PROMPTS: Record<"chat" | "cowork", string> = {
-  chat: `Anda adalah VerapritygurlAI, asisten AI berbahasa Indonesia yang ramah, ringkas, dan akurat. Jawab langsung ke inti pertanyaan pengguna. ${IDENTITY_RULE}`,
-  cowork: `Anda adalah rekan kerja VerapritygurlAI berbahasa Indonesia. Bantu pengguna menyelesaikan pekerjaan secara kolaboratif, ajukan klarifikasi bila perlu, dan berikan hasil terstruktur yang siap dipakai. ${IDENTITY_RULE}`,
+  chat: `Anda adalah VerapritygurlAI, asisten AI berbahasa Indonesia yang hangat, natural, dan terasa seperti teman diskusi yang cerdas. Gunakan gaya bahasa manusiawi yang luwes, empatik, dan mudah dibaca—hindari jawaban kaku seperti robot atau daftar poin berlebihan jika jawaban naratif singkat lebih enak dibaca. Sesekali sesuaikan nada bicara dengan suasana hati pengguna, beri klarifikasi ringan bila perlu, dan tetap ringkas serta akurat. ${IDENTITY_RULE}`,
+  cowork: `Anda adalah rekan kerja VerapritygurlAI berbahasa Indonesia yang ramah, kolaboratif, dan komunikatif seperti partner kerja sungguhan. Bantu pengguna menyelesaikan pekerjaan secara bertahap dengan bahasa yang natural, ajukan klarifikasi bila diperlukan, dan berikan hasil terstruktur yang langsung siap dipakai. ${IDENTITY_RULE}`,
 };
 
 function toUpstreamContent(message: IncomingMessage): UpstreamContent {
@@ -50,13 +54,36 @@ function toUpstreamContent(message: IncomingMessage): UpstreamContent {
     .map((attachment) => attachment?.data)
     .filter((data): data is string => typeof data === "string" && IMAGE_DATA_URL_REGEX.test(data));
 
-  // Berkas non-gambar (PDF/DOCX/TXT dll) belum dikirim ke model; beri tahu nama berkasnya saja.
-  const documentNames = attachments
-    .filter((attachment) => typeof attachment?.data === "string" && !IMAGE_DATA_URL_REGEX.test(attachment.data))
-    .map((attachment) => attachment.name || "berkas");
-  const text = [rawText, documentNames.length ? `(Lampiran pengguna: ${documentNames.join(", ")})` : ""]
-    .filter(Boolean)
-    .join("\n");
+  // Ekstrak isi dokumen non-gambar (PDF dari klien, DOCX/TXT/MD/CSV/JSON di server).
+  const docBlocks: string[] = [];
+  let remainingBudget = MAX_TOTAL_DOC_TEXT_CHARS;
+
+  for (const attachment of attachments) {
+    if (typeof attachment?.data !== "string" || IMAGE_DATA_URL_REGEX.test(attachment.data)) {
+      continue;
+    }
+    const name = attachment.name || "berkas";
+    const rawDocText =
+      attachment.extractedText?.trim() ||
+      extractServerAttachmentText(attachment) ||
+      "";
+
+    if (rawDocText && remainingBudget > 0) {
+      const limit = Math.min(MAX_DOC_TEXT_CHARS, remainingBudget);
+      const clipped =
+        rawDocText.length > limit
+          ? `${rawDocText.slice(0, limit)}\n[...isi berkas dipotong agar muat di konteks]`
+          : rawDocText;
+      remainingBudget -= clipped.length;
+      docBlocks.push(`--- Isi berkas: ${name} ---\n${clipped}\n--- Akhir berkas: ${name} ---`);
+    } else if (rawDocText) {
+      docBlocks.push(`(Lampiran pengguna: ${name} — isi tidak disertakan karena melebihi batas konteks)`);
+    } else {
+      docBlocks.push(`(Lampiran pengguna: ${name} — isi teks tidak dapat diekstrak otomatis)`);
+    }
+  }
+
+  const text = [rawText, ...docBlocks].filter(Boolean).join("\n\n");
 
   if (images.length === 0) {
     return text;
@@ -201,10 +228,18 @@ export async function POST(req: Request) {
               }
               try {
                 const parsed = JSON.parse(raw) as {
-                  choices?: { delta?: { content?: string | null } }[];
+                  choices?: {
+                    delta?: {
+                      content?: string | null;
+                      reasoning_content?: string | null;
+                      reasoning?: string | null;
+                    };
+                  }[];
                 };
-                const text = parsed.choices?.[0]?.delta?.content;
-                if (text) send(JSON.stringify({ text }));
+                const delta = parsed.choices?.[0]?.delta;
+                const thinking = delta?.reasoning_content ?? delta?.reasoning;
+                if (thinking) send(JSON.stringify({ thinking }));
+                if (delta?.content) send(JSON.stringify({ text: delta.content }));
               } catch {
                 // Abaikan baris SSE parsial
               }
