@@ -168,9 +168,11 @@ body {
 
 /* ===== Interaksi & gerak ===== */
 
-:where(a, button, input, textarea, [role="button"]):focus-visible {
-  outline: 2px solid var(--ring-focus);
-  outline-offset: 2px;
+@layer base {
+  :where(a, button, input, textarea, [role="button"]):focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+  }
 }
 
 /* Kartu login: sorotan lembut yang mengikuti kursor (--mx / --my diisi dari LoginCard) */
