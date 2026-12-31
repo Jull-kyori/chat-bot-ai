@@ -40,7 +40,7 @@ export function FaqSection() {
 
   return (
     <section className="mx-auto w-full max-w-[700px] px-6 py-14 sm:py-20">
-      <h2 className="mb-10 text-center font-serif text-3xl font-normal tracking-tight text-text-primary sm:text-4xl">
+      <h2 className="mb-10 text-balance text-center font-serif text-3xl font-normal leading-[1.12] tracking-[-0.02em] text-text-primary sm:text-[40px]">
         Pertanyaan yang sering diajukan
       </h2>
 
@@ -55,7 +55,7 @@ export function FaqSection() {
                 onClick={() => toggleItem(idx)}
                 className="flex w-full items-center justify-between gap-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral/50 rounded-lg"
               >
-                <span className="text-base font-medium text-text-primary sm:text-lg">
+                <span className="text-[15px] font-medium leading-snug tracking-[-0.01em] text-text-primary sm:text-base">
                   {item.question}
                 </span>
                 <ChevronDown
@@ -75,7 +75,7 @@ export function FaqSection() {
                     transition={{ duration: 0.22, ease: "easeOut" }}
                     className="overflow-hidden"
                   >
-                    <p className="pt-3 pr-8 text-sm leading-relaxed text-text-secondary">
+                    <p className="pt-3 pr-8 text-sm leading-[1.7] text-text-secondary">
                       {item.answer}
                     </p>
                   </motion.div>

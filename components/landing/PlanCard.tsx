@@ -103,7 +103,7 @@ export function PlanCard({ plan, onAction }: PlanCardProps) {
       className={cn(
         "relative flex flex-col rounded-3xl border bg-bg-card-dark p-7 sm:p-8 transition-colors duration-200",
         plan.highlighted
-          ? "border-accent-coral/45 shadow-[0_0_45px_-14px_rgba(217,119,87,0.28)]"
+          ? "border-accent-coral/45 shadow-[0_0_48px_-14px_rgba(91,132,196,0.28)]"
           : "border-border-subtle hover:border-border-strong"
       )}
     >
@@ -116,7 +116,7 @@ export function PlanCard({ plan, onAction }: PlanCardProps) {
         )}
       </div>
 
-      <h3 className="font-serif text-2xl font-normal tracking-tight text-text-primary">
+      <h3 className="font-serif text-[26px] font-normal leading-tight tracking-[-0.015em] text-text-primary">
         {plan.name}
       </h3>
       <p className="mt-1.5 min-h-[40px] text-sm leading-relaxed text-text-secondary">
@@ -124,10 +124,10 @@ export function PlanCard({ plan, onAction }: PlanCardProps) {
       </p>
 
       <div className="mt-5">
-        <div className="text-3xl font-bold tracking-tight text-text-primary">
+        <div className="tabular-nums text-[32px] font-semibold leading-none tracking-[-0.03em] text-text-primary">
           {plan.price}
         </div>
-        <p className="mt-1 text-xs text-text-secondary">{plan.priceNote}</p>
+        <p className="mt-2 text-xs leading-snug text-text-muted">{plan.priceNote}</p>
       </div>
 
       <button
@@ -151,7 +151,7 @@ export function PlanCard({ plan, onAction }: PlanCardProps) {
 
       <div className="flex-1">
         {plan.featuresTitle && (
-          <p className="mb-3 text-xs font-medium text-text-primary">
+          <p className="mb-3.5 text-xs font-semibold tracking-wide text-text-primary">
             {plan.featuresTitle}
           </p>
         )}
@@ -159,7 +159,7 @@ export function PlanCard({ plan, onAction }: PlanCardProps) {
           {plan.features.map((feature) => (
             <li
               key={feature}
-              className="flex items-start gap-2.5 text-sm text-text-secondary"
+              className="flex items-start gap-2.5 text-sm leading-relaxed text-text-secondary"
             >
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-text-primary" />
               <span>{feature}</span>

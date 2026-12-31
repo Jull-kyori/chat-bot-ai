@@ -198,7 +198,7 @@ export function Footer() {
               <div key={colIdx} className="space-y-6">
                 {column.map((group) => (
                   <div key={group.title}>
-                    <h3 className="mb-2.5 text-xs font-medium text-text-muted">
+                    <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
                       {group.title}
                     </h3>
                     <ul className="space-y-2">
@@ -206,7 +206,7 @@ export function Footer() {
                         <li key={link.label}>
                           <Link
                             href={link.href}
-                            className="text-xs text-text-secondary transition-colors hover:text-text-primary"
+                            className="text-[13px] leading-snug text-text-secondary transition-colors hover:text-text-primary"
                           >
                             {link.label}
                           </Link>

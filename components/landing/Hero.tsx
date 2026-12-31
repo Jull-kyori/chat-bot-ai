@@ -39,12 +39,12 @@ export function Hero() {
               <span>Asisten AI Generasi Baru</span>
             </div>
 
-            <h1 className="font-serif text-4xl font-normal leading-[1.12] tracking-tight text-text-primary sm:text-5xl lg:text-[54px]">
+            <h1 className="text-balance font-serif text-4xl font-normal leading-[1.08] tracking-[-0.025em] text-text-primary sm:text-5xl lg:text-[56px]">
               Jelajahi apa yang
               <br />
               akan datang
             </h1>
-            <p className="mt-4 mb-8 font-serif text-lg text-text-secondary sm:text-xl">
+            <p className="mt-4 mb-8 max-w-[36ch] font-sans text-base font-normal leading-relaxed tracking-[-0.01em] text-text-secondary sm:text-[17px]">
               Mitra berpikir untuk ambisi besar Anda
             </p>
 

@@ -29,7 +29,7 @@ export function PricingSection() {
       className="mx-auto w-full max-w-[1200px] px-6 py-16 sm:py-24"
     >
       <div className="flex flex-col items-center text-center">
-        <h2 className="font-serif text-3xl font-normal tracking-tight text-text-primary sm:text-4xl">
+        <h2 className="text-balance font-serif text-3xl font-normal leading-[1.12] tracking-[-0.02em] text-text-primary sm:text-[42px]">
           Jelajahi paket
         </h2>
 
@@ -82,7 +82,7 @@ export function PricingSection() {
         ))}
       </motion.div>
 
-      <p className="mt-8 text-center text-xs text-text-secondary">
+      <p className="mt-8 text-center text-xs leading-relaxed text-text-muted">
         *
         <Link
           href="/privacy"
