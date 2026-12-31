@@ -260,20 +260,21 @@ body {
   }
 }
 
-/* Efek shimmer halus ala Claude untuk status berpikir */
+/* Efek shimmer lembut ala Claude untuk status berpikir */
 .thinking-shimmer {
   background: linear-gradient(
     90deg,
-    var(--text-muted) 0%,
-    var(--text-primary) 45%,
-    var(--accent-coral) 55%,
-    var(--text-muted) 100%
+    color-mix(in srgb, var(--text-muted) 85%, transparent) 0%,
+    var(--text-secondary) 42%,
+    color-mix(in srgb, var(--accent-coral) 55%, var(--text-primary)) 52%,
+    var(--text-secondary) 62%,
+    color-mix(in srgb, var(--text-muted) 85%, transparent) 100%
   );
-  background-size: 220% 100%;
+  background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: thinking-sweep 2.2s linear infinite;
+  animation: thinking-sweep 2.8s ease-in-out infinite;
 }
 
 @keyframes thinking-sweep {

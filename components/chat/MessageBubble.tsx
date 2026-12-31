@@ -97,26 +97,26 @@ function ThinkingIndicator({
           <button
             type="button"
             onClick={() => setManualOpen(!isExpanded)}
-            className="group/think inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-elevated/70 hover:text-text-primary cursor-pointer"
+            className="group/think inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-normal text-text-muted transition-colors hover:bg-bg-elevated/60 hover:text-text-secondary cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-coral" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-coral/70" aria-hidden="true" />
             <span className={cn(isThinking && "thinking-shimmer")}>{label}</span>
             {isThinking && shownSeconds > 0 && (
-              <span className="tabular-nums text-[11px] text-text-muted">
+              <span className="tabular-nums text-[11px] text-text-muted/75">
                 {shownSeconds}d
               </span>
             )}
             {isExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+              <ChevronDown className="h-3.5 w-3.5 text-text-muted/75" aria-hidden="true" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5 text-text-muted/75" aria-hidden="true" />
             )}
           </button>
         ) : (
-          <div className="inline-flex items-center gap-2 py-1 text-sm">
-            <span className="thinking-shimmer font-medium">{label}</span>
+          <div className="inline-flex items-center gap-2 py-1 text-[13px]">
+            <span className="thinking-shimmer font-normal">{label}</span>
             {shownSeconds >= 2 && (
-              <span className="tabular-nums text-xs text-text-muted">
+              <span className="tabular-nums text-xs text-text-muted/70">
                 {shownSeconds}d
               </span>
             )}
@@ -133,7 +133,7 @@ function ThinkingIndicator({
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="mt-1.5 ml-2 max-h-60 overflow-y-auto border-l-2 border-border-subtle pl-3.5 pr-2 py-1 text-xs sm:text-[13px] leading-relaxed text-text-secondary whitespace-pre-wrap break-words">
+            <div className="mt-1.5 ml-2 max-h-60 overflow-y-auto border-l-2 border-border-subtle/70 pl-3.5 pr-2 py-1 text-xs sm:text-[13px] leading-relaxed text-text-muted/90 whitespace-pre-wrap break-words">
               {thinking}
             </div>
           </motion.div>
