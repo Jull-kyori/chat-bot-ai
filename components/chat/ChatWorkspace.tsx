@@ -524,7 +524,7 @@ function ChatWorkspaceInner({
   const isEmptyChat = messages.length === 0;
 
   return (
-    <div className="chat-shell relative flex h-screen w-full overflow-hidden bg-bg-chat text-text-primary">
+    <div className="chat-shell relative flex h-screen w-full overflow-hidden bg-bg-main text-text-primary">
       <Sidebar
         isOpen={sidebarOpen}
         isMobileOpen={mobileOpen}
@@ -543,7 +543,7 @@ function ChatWorkspaceInner({
       />
 
       {/* Area Konten Utama (inset rounded card agar tidak menempel penuh ke tepi layar) */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:m-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat/95">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:my-2 lg:mr-2 lg:ml-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat">
         {/* Cahaya ambient halus di bagian atas */}
         <div
           aria-hidden="true"

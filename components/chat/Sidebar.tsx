@@ -186,7 +186,7 @@ export function Sidebar({
   };
 
   const sidebarBody = (
-    <div className="chat-sidebar flex h-full w-full flex-col bg-bg-surface border-r border-border-subtle text-text-primary select-none">
+    <div className="chat-sidebar flex h-full w-full flex-col bg-bg-surface border-r border-border-subtle lg:border-r-0 text-text-primary select-none">
       {/* Header Sidebar */}
       <div className="flex h-[56px] items-center justify-between px-4">
         <div className="flex items-center gap-2.5">

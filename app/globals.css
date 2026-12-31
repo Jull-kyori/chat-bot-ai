@@ -115,9 +115,14 @@ body {
 }
 
 .chat-sidebar {
-  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
-  backdrop-filter: blur(24px);
+  background: var(--bg-surface);
   transition: background-color 240ms ease, border-color 240ms ease;
+}
+
+@media (min-width: 1024px) {
+  .chat-sidebar {
+    background: transparent;
+  }
 }
 
 .chat-composer {
