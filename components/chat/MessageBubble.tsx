@@ -882,38 +882,26 @@ export function MessageBubble({
           </div>
         )}
 
-        {/* Tombol Lanjutkan & saran lanjutan tipis khusus pesan AI terakhir */}
+        {/* Tombol Lanjutkan hanya muncul bila jawaban AI terpotong */}
         {isLastAssistant && !isStreaming && onQuickFollowUp && message.content && (() => {
-          const { items, looksTruncated } = buildFollowUps(
+          const { looksTruncated } = buildFollowUps(
             message.content,
             promptContext
           );
-          if (!looksTruncated && items.length === 0) return null;
+          if (!looksTruncated) return null;
           return (
             <div className="print:hidden mt-2 flex flex-wrap items-center gap-1.5">
-              {looksTruncated && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onQuickFollowUp(
-                      "Lanjutkan jawabanmu tepat dari kalimat terakhir tanpa mengulang."
-                    )
-                  }
-                  className="rounded-full border border-accent-coral/35 bg-accent-coral/10 px-2.5 py-1 text-[11px] font-medium text-accent-coral transition-colors hover:bg-accent-coral/20 cursor-pointer"
-                >
-                  Lanjutkan jawaban
-                </button>
-              )}
-              {items.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => onQuickFollowUp(suggestion)}
-                  className="rounded-full border border-border-subtle/80 bg-transparent px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:bg-bg-elevated/40 hover:text-text-secondary cursor-pointer"
-                >
-                  {suggestion}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  onQuickFollowUp(
+                    "Lanjutkan jawabanmu tepat dari kalimat terakhir tanpa mengulang."
+                  )
+                }
+                className="rounded-full border border-accent-coral/35 bg-accent-coral/10 px-2.5 py-1 text-[11px] font-medium text-accent-coral transition-colors hover:bg-accent-coral/20 cursor-pointer"
+              >
+                Lanjutkan jawaban
+              </button>
             </div>
           );
         })()}
