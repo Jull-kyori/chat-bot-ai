@@ -383,22 +383,32 @@ export async function POST(req: Request) {
       });
     }
 
-    const upstream = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      signal: req.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        stream: true,
-        max_tokens: effectiveMaxTokens,
-        temperature: modelOption.temperature,
-        reasoning_effort: effectiveReasoningEffort,
-        messages: conversationMessages,
-      }),
+    const requestPayload = JSON.stringify({
+      model,
+      stream: true,
+      max_tokens: effectiveMaxTokens,
+      temperature: modelOption.temperature,
+      reasoning_effort: effectiveReasoningEffort,
+      messages: conversationMessages,
     });
+
+    const sendUpstream = () =>
+      fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        signal: req.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: requestPayload,
+      });
+
+    let upstream = await sendUpstream();
+    // Retry sekali bila upstream mengalami gangguan sementara (502/503/504)
+    if ([502, 503, 504].includes(upstream.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      upstream = await sendUpstream();
+    }
 
     if (!upstream.ok || !upstream.body) {
       const detail = await upstream.text().catch(() => "");
