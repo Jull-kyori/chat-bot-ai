@@ -16,6 +16,7 @@ import {
   FileText,
   FileType,
   Loader2,
+  MoreHorizontal,
   RotateCcw,
   Sparkles,
   ThumbsDown,
@@ -400,6 +401,7 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [savedArtifact, setSavedArtifact] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const handleCopyMessage = async () => {
     try {
@@ -564,62 +566,27 @@ export function MessageBubble({
         </div>
         )}
 
-        {/* Tombol aksi di bawah pesan AI */}
+        {/* Tombol aksi ringkas di bawah pesan AI */}
         {!isStreaming && message.content && (
-          <div className="msg-actions mt-3 flex items-center gap-1 text-text-secondary">
+          <div
+            className={cn(
+              "msg-actions relative mt-2.5 flex items-center gap-0.5 text-text-secondary",
+              actionsMenuOpen && "opacity-100!"
+            )}
+          >
             <button
               type="button"
               onClick={handleCopyMessage}
-              title="Salin jawaban"
+              title={copiedMsg ? "Disalin" : "Salin jawaban"}
               aria-label="Salin jawaban"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+              className="rounded-lg p-1.5 transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
             >
               {copiedMsg ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              <span>{copiedMsg ? "Disalin" : "Salin"}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleSaveToArtifact}
-              title="Simpan ke halaman Artefak"
-              aria-label="Simpan ke Artefak"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-            >
-              {savedArtifact ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <BookmarkPlus className="h-3.5 w-3.5" />
-              )}
-              <span>{savedArtifact ? "Tersimpan" : "Artefak"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportMarkdown}
-              title="Unduh sebagai Markdown (.md)"
-              aria-label="Unduh Markdown"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>.md</span>
-            </button>
-
-            {onRegenerate && (
-              <button
-                type="button"
-                onClick={onRegenerate}
-                title="Buat ulang jawaban"
-                aria-label="Buat ulang jawaban"
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Buat ulang</span>
-              </button>
-            )}
 
             <button
               type="button"
@@ -650,6 +617,86 @@ export function MessageBubble({
             >
               <ThumbsDown className="h-3.5 w-3.5" />
             </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setActionsMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={actionsMenuOpen}
+                aria-label="Aksi lainnya"
+                title="Aksi lainnya"
+                className="rounded-lg p-1.5 transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </button>
+
+              <AnimatePresence>
+                {actionsMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-20"
+                      onClick={() => setActionsMenuOpen(false)}
+                      aria-hidden="true"
+                    />
+                    <motion.div
+                      role="menu"
+                      aria-label="Aksi pesan lainnya"
+                      initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute bottom-8 left-0 z-30 w-48 origin-bottom-left rounded-xl border border-border-subtle bg-bg-card-dark p-1 shadow-2xl"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          handleSaveToArtifact();
+                          setActionsMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                      >
+                        {savedArtifact ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        ) : (
+                          <BookmarkPlus className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+                        )}
+                        <span>{savedArtifact ? "Tersimpan ke Artefak" : "Simpan ke Artefak"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          handleExportMarkdown();
+                          setActionsMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+                        <span>Unduh Markdown (.md)</span>
+                      </button>
+
+                      {onRegenerate && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setActionsMenuOpen(false);
+                            onRegenerate();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+                          <span>Buat ulang jawaban</span>
+                        </button>
+                      )}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         )}
       </div>
