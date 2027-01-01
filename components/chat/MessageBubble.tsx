@@ -17,6 +17,8 @@ import {
   FileType,
   Loader2,
   MoreHorizontal,
+  PanelRightOpen,
+  Pencil,
   RotateCcw,
   Sparkles,
   ThumbsDown,
@@ -274,6 +276,8 @@ interface MessageBubbleProps {
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
   onPreviewAttachment?: (attachment: ChatAttachment) => void;
+  onEditMessage?: (id: string, nextContent: string) => void;
+  onOpenInPreview?: (message: ChatMessage) => void;
 }
 
 function AttachmentPreview({
@@ -398,10 +402,23 @@ export function MessageBubble({
   onRegenerate,
   onFeedback,
   onPreviewAttachment,
+  onEditMessage,
+  onOpenInPreview,
 }: MessageBubbleProps) {
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [savedArtifact, setSavedArtifact] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState(message.content);
+
+  const commitEdit = () => {
+    const trimmed = editDraft.trim();
+    if (!trimmed) return;
+    setIsEditing(false);
+    if (trimmed !== message.content) {
+      onEditMessage?.(message.id, trimmed);
+    }
+  };
 
   const handleCopyMessage = async () => {
     try {
@@ -466,7 +483,7 @@ export function MessageBubble({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
-        className="flex w-full flex-col items-end gap-2"
+        className="group flex w-full flex-col items-end gap-2"
       >
         {message.attachments?.length ? (
           <div className="flex max-w-[85%] flex-wrap justify-end gap-2 sm:max-w-[75%]">
@@ -480,10 +497,68 @@ export function MessageBubble({
           </div>
         ) : null}
 
-        {message.content && (
-          <div className="user-bubble max-w-[85%] sm:max-w-[75%] rounded-3xl bg-bg-elevated px-4 py-2.5 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+        {isEditing ? (
+          <div className="w-full max-w-[85%] sm:max-w-[75%] rounded-2xl border border-border-strong bg-bg-surface p-3 shadow-lg">
+            <textarea
+              autoFocus
+              rows={3}
+              value={editDraft}
+              onChange={(e) => setEditDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  commitEdit();
+                } else if (e.key === "Escape") {
+                  setIsEditing(false);
+                  setEditDraft(message.content);
+                }
+              }}
+              aria-label="Edit pesan"
+              className="w-full resize-none bg-transparent text-sm leading-relaxed text-text-primary focus:outline-none"
+            />
+            <div className="mt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditing(false);
+                  setEditDraft(message.content);
+                }}
+                className="rounded-lg px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={commitEdit}
+                disabled={!editDraft.trim()}
+                className="rounded-lg bg-accent-coral px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-accent-coral-hover disabled:opacity-40 cursor-pointer"
+              >
+                Simpan &amp; kirim
+              </button>
+            </div>
           </div>
+        ) : (
+          message.content && (
+            <div className="flex max-w-[85%] sm:max-w-[75%] items-center gap-1.5">
+              {onEditMessage && !isStreaming && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditDraft(message.content);
+                    setIsEditing(true);
+                  }}
+                  aria-label="Edit pesan"
+                  title="Edit & kirim ulang"
+                  className="rounded-lg p-1.5 text-text-muted opacity-0 transition-opacity hover:bg-bg-elevated hover:text-text-primary group-hover:opacity-100 group-focus-within:opacity-100 cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <div className="user-bubble rounded-3xl bg-bg-elevated px-4 py-2.5 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
+                <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              </div>
+            </div>
+          )
         )}
       </motion.div>
     );
@@ -648,6 +723,21 @@ export function MessageBubble({
                       transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                       className="absolute bottom-8 left-0 z-30 w-48 origin-bottom-left rounded-xl border border-border-subtle bg-bg-card-dark p-1 shadow-2xl"
                     >
+                      {onOpenInPreview && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setActionsMenuOpen(false);
+                            onOpenInPreview(message);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                        >
+                          <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+                          <span>Lihat di pratinjau</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         role="menuitem"

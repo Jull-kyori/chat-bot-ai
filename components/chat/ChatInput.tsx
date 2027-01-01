@@ -49,11 +49,15 @@ interface ChatInputProps {
   isStreaming?: boolean;
   onStop?: () => void;
   onPreviewAttachment?: (attachment: ChatAttachment) => void;
+  incomingAttachments?: ChatAttachment[];
+  onConsumeIncomingAttachments?: () => void;
+  incomingPrompt?: string | null;
+  onConsumeIncomingPrompt?: () => void;
   placeholder?: string;
 }
 
 /**
- * Kotak input chat membulat dengan auto-resize textarea, toggle Chat/Cowork,
+ * Kotak input chat membulat dengan auto-resize textarea, toggle Chat/Cowork/Agent,
  * pemilih model dari lib/models.ts, tombol lampiran, mikrofon, dan kirim.
  */
 export function ChatInput({
@@ -61,6 +65,10 @@ export function ChatInput({
   isStreaming = false,
   onStop,
   onPreviewAttachment,
+  incomingAttachments,
+  onConsumeIncomingAttachments,
+  incomingPrompt,
+  onConsumeIncomingPrompt,
   placeholder = "Bagaimana saya bisa membantu Anda hari ini?",
 }: ChatInputProps) {
   const [value, setValue] = useState(() => {
@@ -117,6 +125,29 @@ export function ChatInput({
     // Hanya jalankan sekali saat mount untuk prompt bawaan dari Proyek/Artefak/Code/Plugin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!incomingAttachments?.length) return;
+    const frame = window.requestAnimationFrame(() => {
+      setAttachments((current) => [...current, ...incomingAttachments]);
+      onConsumeIncomingAttachments?.();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [incomingAttachments, onConsumeIncomingAttachments]);
+
+  useEffect(() => {
+    if (!incomingPrompt) return;
+    const frame = window.requestAnimationFrame(() => {
+      setValue(incomingPrompt);
+      onConsumeIncomingPrompt?.();
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+        textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+        textareaRef.current.focus();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [incomingPrompt, onConsumeIncomingPrompt]);
 
   const handleSubmit = () => {
     const trimmed = value.trim();

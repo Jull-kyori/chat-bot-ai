@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { DragEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -13,19 +14,25 @@ import {
   PanelLeftOpen,
   PenLine,
   Sparkles,
+  Upload,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChatInput } from "@/components/chat/ChatInput";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
 import { ChatMessage } from "@/components/chat/MessageBubble";
-import type { AgentStepPayload } from "@/lib/agent-tools";
 import { MessageList } from "@/components/chat/MessageList";
+import { PromptLibraryButton } from "@/components/chat/PromptLibrary";
 import { SearchModal } from "@/components/chat/SearchModal";
 import { Sidebar, SidebarChatItem } from "@/components/chat/Sidebar";
 import { PreviewPanel } from "@/components/preview/PreviewPanel";
 import { PreviewProvider, usePreview } from "@/components/preview/preview-context";
+import type { AgentStepPayload } from "@/lib/agent-tools";
 import { extractClientDocumentText } from "@/lib/extract-document-text";
-import { detectPreviewKind } from "@/lib/preview-kind";
+import {
+  MAX_ATTACHMENT_BYTES,
+  SUPPORTED_ATTACHMENT_MESSAGE,
+  detectPreviewKind,
+} from "@/lib/preview-kind";
 import { DEFAULT_MODEL_ID } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +116,10 @@ function ChatWorkspaceInner({
   const [lastModelId, setLastModelId] = useState(DEFAULT_MODEL_ID);
   const [lastMode, setLastMode] = useState<"chat" | "cowork" | "agent">("chat");
   const [lastReasoning, setLastReasoning] = useState(false);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [droppedAttachments, setDroppedAttachments] = useState<ChatAttachment[]>([]);
+  const [templatePrompt, setTemplatePrompt] = useState<string | null>(null);
+  const dragDepthRef = useRef(0);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -433,6 +444,109 @@ function ChatWorkspaceInner({
     });
   };
 
+  const handleOpenMessagePreview = (message: ChatMessage) => {
+    const firstLine = message.content
+      .split("\n")
+      .map((line) => line.replace(/^#+\s*/, "").trim())
+      .find(Boolean);
+    const title = (firstLine ? firstLine.slice(0, 42) : "Jawaban AI").replace(
+      /[\\/:*?"<>|]/g,
+      ""
+    );
+    openPreview({
+      name: `${title}.md`,
+      kind: "text",
+      text: message.content,
+      mime: "text/markdown",
+    });
+  };
+
+  const handleEditMessage = async (id: string, nextContent: string) => {
+    if (isStreaming) return;
+    const idx = messages.findIndex((m) => m.id === id && m.role === "user");
+    if (idx === -1) return;
+
+    const updatedUser: ChatMessage = {
+      ...messages[idx],
+      content: nextContent,
+    };
+    const historyUpToUser = [...messages.slice(0, idx), updatedUser];
+    const assistantId = `ai-${Date.now()}`;
+
+    setMessages([
+      ...historyUpToUser,
+      { id: assistantId, role: "assistant", content: "" },
+    ]);
+
+    await streamResponse(
+      historyUpToUser,
+      assistantId,
+      lastModelId,
+      lastMode,
+      activeChatId,
+      lastReasoning
+    );
+  };
+
+  const consumeDroppedAttachments = useCallback(() => {
+    setDroppedAttachments([]);
+  }, []);
+
+  const consumeTemplatePrompt = useCallback(() => {
+    setTemplatePrompt(null);
+  }, []);
+
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDraggingFiles(true);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDraggingFiles(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.files?.length) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setIsDraggingFiles(false);
+
+    const files = Array.from(event.dataTransfer.files);
+    for (const file of files) {
+      const kind = detectPreviewKind(file.name, file.type);
+      if (kind === "other") {
+        setErrorMessage(SUPPORTED_ATTACHMENT_MESSAGE);
+        continue;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setErrorMessage(`${file.name} melebihi batas 5 MB.`);
+        continue;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setDroppedAttachments((prev) => [
+            ...prev,
+            { name: file.name, type: file.type, data: reader.result as string },
+          ]);
+          setErrorMessage(null);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleStop = () => {
     abortRef.current?.abort();
   };
@@ -543,7 +657,32 @@ function ChatWorkspaceInner({
       />
 
       {/* Area Konten Utama (inset rounded card agar tidak menempel penuh ke tepi layar) */}
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:my-2 lg:mr-2 lg:ml-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat">
+      <div
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:my-2 lg:mr-2 lg:ml-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat"
+      >
+        <AnimatePresence>
+          {isDraggingFiles && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14 }}
+              className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-accent-coral/70 bg-bg-chat/90 backdrop-blur-xs"
+            >
+              <Upload className="h-7 w-7 text-accent-coral" aria-hidden="true" />
+              <p className="mt-2.5 text-sm font-medium text-text-primary">
+                Lepas berkas di sini
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">
+                Gambar, PDF, DOCX, TXT, MD, CSV, atau JSON (maks. 5 MB)
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {/* Cahaya ambient halus di bagian atas */}
         <div
           aria-hidden="true"
@@ -635,6 +774,10 @@ function ChatWorkspaceInner({
                 onSend={handleSend}
                 onStop={handleStop}
                 onPreviewAttachment={handlePreviewAttachment}
+                incomingAttachments={droppedAttachments}
+                onConsumeIncomingAttachments={consumeDroppedAttachments}
+                incomingPrompt={templatePrompt}
+                onConsumeIncomingPrompt={consumeTemplatePrompt}
               />
 
               {/* Chip Saran Cepat dengan animasi bertahap */}
@@ -662,6 +805,7 @@ function ChatWorkspaceInner({
                     </motion.button>
                   );
                 })}
+                <PromptLibraryButton onSelect={(tpl) => setTemplatePrompt(tpl)} />
               </div>
             </motion.main>
           ) : (
@@ -680,6 +824,8 @@ function ChatWorkspaceInner({
                 onRegenerate={handleRegenerate}
                 onFeedback={handleFeedback}
                 onPreviewAttachment={handlePreviewAttachment}
+                onEditMessage={handleEditMessage}
+                onOpenInPreview={handleOpenMessagePreview}
               />
 
               <div className="shrink-0 bg-gradient-to-t from-bg-chat via-bg-chat/95 to-transparent px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
@@ -689,6 +835,10 @@ function ChatWorkspaceInner({
                     onSend={handleSend}
                     onStop={handleStop}
                     onPreviewAttachment={handlePreviewAttachment}
+                    incomingAttachments={droppedAttachments}
+                    onConsumeIncomingAttachments={consumeDroppedAttachments}
+                    incomingPrompt={templatePrompt}
+                    onConsumeIncomingPrompt={consumeTemplatePrompt}
                     placeholder="Balas VerapritygurlAI..."
                   />
                   <p className="mt-2 text-center text-[11px] text-text-muted">

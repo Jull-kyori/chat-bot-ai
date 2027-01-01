@@ -15,6 +15,8 @@ interface MessageListProps {
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
   onPreviewAttachment?: (attachment: ChatAttachment) => void;
+  onEditMessage?: (id: string, nextContent: string) => void;
+  onOpenInPreview?: (message: ChatMessage) => void;
 }
 
 /**
@@ -35,6 +37,8 @@ export function MessageList({
   onRegenerate,
   onFeedback,
   onPreviewAttachment,
+  onEditMessage,
+  onOpenInPreview,
 }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -225,6 +229,8 @@ export function MessageList({
                   onRegenerate={isLastAssistant ? onRegenerate : undefined}
                   onFeedback={onFeedback}
                   onPreviewAttachment={onPreviewAttachment}
+                  onEditMessage={onEditMessage}
+                  onOpenInPreview={onOpenInPreview}
                 />
               </div>
             );
