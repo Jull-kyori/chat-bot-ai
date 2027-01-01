@@ -423,6 +423,7 @@ export function SettingsModal({
 
                       <div className="divide-y divide-border-subtle/70 rounded-2xl border border-border-subtle bg-bg-main/40">
                         {[
+                          { keys: "/", desc: "Fokus cepat ke kolom chat" },
                           { keys: "Ctrl + K", desc: "Cari riwayat percakapan" },
                           { keys: "Ctrl + Shift + ,", desc: "Buka menu Pengaturan" },
                           { keys: "Enter", desc: "Kirim pesan" },

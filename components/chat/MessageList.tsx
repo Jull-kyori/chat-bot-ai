@@ -18,6 +18,7 @@ interface MessageListProps {
   onPreviewAttachment?: (attachment: ChatAttachment) => void;
   onEditMessage?: (id: string, nextContent: string) => void;
   onOpenInPreview?: (message: ChatMessage) => void;
+  onQuickFollowUp?: (prompt: string) => void;
 }
 
 /**
@@ -41,6 +42,7 @@ export function MessageList({
   onPreviewAttachment,
   onEditMessage,
   onOpenInPreview,
+  onQuickFollowUp,
 }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -263,11 +265,13 @@ export function MessageList({
                   message={msg}
                   promptContext={previousUser}
                   isStreaming={isStreaming && isLastAssistant}
+                  isLastAssistant={isLastAssistant}
                   onRegenerate={isLastAssistant ? onRegenerate : undefined}
                   onFeedback={onFeedback}
                   onPreviewAttachment={onPreviewAttachment}
                   onEditMessage={onEditMessage}
                   onOpenInPreview={onOpenInPreview}
+                  onQuickFollowUp={onQuickFollowUp}
                 />
               </div>
             );

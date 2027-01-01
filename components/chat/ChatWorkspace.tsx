@@ -357,6 +357,31 @@ function ChatWorkspaceInner({
 
       if (persistedChatId && accumulated.trim() && !incognito) {
         await saveMessageToDb(persistedChatId, "assistant", accumulated);
+
+        // Buat judul chat otomatis yang rapi setelah balasan pertama
+        if (historyToSend.length === 1 && historyToSend[0]?.role === "user") {
+          void fetch(`/api/chats/${persistedChatId}/title`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userMessage: historyToSend[0].content,
+              assistantMessage: accumulated,
+            }),
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { title?: string } | null) => {
+              if (!data?.title) return;
+              const nextTitle = data.title;
+              setChats((prev) =>
+                prev.map((c) =>
+                  c.id === persistedChatId ? { ...c, title: nextTitle } : c
+                )
+              );
+            })
+            .catch(() => {
+              // Abaikan bila gagal membuat judul otomatis
+            });
+        }
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -841,6 +866,7 @@ function ChatWorkspaceInner({
                 onPreviewAttachment={handlePreviewAttachment}
                 onEditMessage={handleEditMessage}
                 onOpenInPreview={handleOpenMessagePreview}
+                onQuickFollowUp={(prompt) => void handleSend(prompt)}
               />
 
               <div className="shrink-0 bg-gradient-to-t from-bg-chat via-bg-chat/95 to-transparent px-4 pt-2 pb-3 sm:px-6 sm:pb-4">

@@ -273,11 +273,51 @@ interface MessageBubbleProps {
   message: ChatMessage;
   promptContext?: ChatMessage;
   isStreaming?: boolean;
+  isLastAssistant?: boolean;
   onRegenerate?: () => void;
   onFeedback?: (id: string, value: "up" | "down") => void;
   onPreviewAttachment?: (attachment: ChatAttachment) => void;
   onEditMessage?: (id: string, nextContent: string) => void;
   onOpenInPreview?: (message: ChatMessage) => void;
+  onQuickFollowUp?: (prompt: string) => void;
+}
+
+function buildFollowUps(
+  content: string,
+  promptContext?: ChatMessage
+): { items: string[]; looksTruncated: boolean } {
+  const trimmed = content.trim();
+  const fenceCount = (trimmed.match(/```/g) ?? []).length;
+  const unclosedFence = fenceCount % 2 === 1;
+  const endsAbruptly =
+    trimmed.length > 900 && !/[.!?)"'`\]}]$/.test(trimmed);
+  const looksTruncated = unclosedFence || endsAbruptly;
+
+  const hasCode = fenceCount >= 2;
+  const hasDoc = (promptContext?.attachments ?? []).some((a) => {
+    const kind = detectPreviewKind(a.name, a.type);
+    return kind === "pdf" || kind === "docx" || kind === "text";
+  });
+
+  if (hasCode) {
+    return {
+      items: ["Jelaskan alur kodenya", "Tambahkan penanganan error"],
+      looksTruncated,
+    };
+  }
+  if (hasDoc) {
+    return {
+      items: ["Buat versi lebih ringkas", "Ubah jadi poin-poin utama"],
+      looksTruncated,
+    };
+  }
+  if (trimmed.length > 120) {
+    return {
+      items: ["Jelaskan lebih singkat", "Berikan contoh praktis"],
+      looksTruncated,
+    };
+  }
+  return { items: [], looksTruncated };
 }
 
 function AttachmentPreview({
@@ -399,11 +439,13 @@ export function MessageBubble({
   message,
   promptContext,
   isStreaming = false,
+  isLastAssistant = false,
   onRegenerate,
   onFeedback,
   onPreviewAttachment,
   onEditMessage,
   onOpenInPreview,
+  onQuickFollowUp,
 }: MessageBubbleProps) {
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [savedArtifact, setSavedArtifact] = useState(false);
@@ -789,6 +831,42 @@ export function MessageBubble({
             </div>
           </div>
         )}
+
+        {/* Tombol Lanjutkan & saran lanjutan tipis khusus pesan AI terakhir */}
+        {isLastAssistant && !isStreaming && onQuickFollowUp && message.content && (() => {
+          const { items, looksTruncated } = buildFollowUps(
+            message.content,
+            promptContext
+          );
+          if (!looksTruncated && items.length === 0) return null;
+          return (
+            <div className="print:hidden mt-2 flex flex-wrap items-center gap-1.5">
+              {looksTruncated && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onQuickFollowUp(
+                      "Lanjutkan jawabanmu tepat dari kalimat terakhir tanpa mengulang."
+                    )
+                  }
+                  className="rounded-full border border-accent-coral/35 bg-accent-coral/10 px-2.5 py-1 text-[11px] font-medium text-accent-coral transition-colors hover:bg-accent-coral/20 cursor-pointer"
+                >
+                  Lanjutkan jawaban
+                </button>
+              )}
+              {items.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => onQuickFollowUp(suggestion)}
+                  className="rounded-full border border-border-subtle/80 bg-transparent px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:border-border-strong hover:bg-bg-elevated/40 hover:text-text-secondary cursor-pointer"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </motion.div>
   );
