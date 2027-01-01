@@ -89,11 +89,13 @@ export function MessageList({
     const el = containerRef.current;
     if (!el) return;
     const target = el.querySelector<HTMLElement>(`[data-turn-index="${index}"]`);
-    if (target) {
-      stickToBottomRef.current = false;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveTurn(index);
-    }
+    if (!target) return;
+    stickToBottomRef.current = false;
+    const containerRect = el.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const nextTop = el.scrollTop + (targetRect.top - containerRect.top) - 16;
+    el.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+    setActiveTurn(index);
   };
 
   useEffect(() => {
@@ -105,15 +107,15 @@ export function MessageList({
 
     if (isNewMessage) {
       stickToBottomRef.current = true;
-      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
       return;
     }
 
     if (!stickToBottomRef.current) return;
 
     if (isStreaming) {
-      // Selama streaming, gunakan scroll Top langsung per frame agar tidak patah-patah
-      // akibat animasi scrollIntoView("smooth") yang ter-reset tiap chunk SSE.
+      // Selama streaming, gunakan scrollTop langsung per frame agar tidak patah-patah
+      // akibat animasi scroll yang ter-reset tiap chunk SSE.
       const frame = window.requestAnimationFrame(() => {
         const target = el.scrollHeight - el.clientHeight;
         const delta = target - el.scrollTop;
@@ -124,7 +126,7 @@ export function MessageList({
       return () => window.cancelAnimationFrame(frame);
     }
 
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, isStreaming, errorMessage]);
 
   const lastAssistantId = [...messages]
@@ -132,8 +134,10 @@ export function MessageList({
     .find((m) => m.role === "assistant")?.id;
 
   const scrollToBottom = () => {
+    const el = containerRef.current;
+    if (!el) return;
     stickToBottomRef.current = true;
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     setShowScrollButton(false);
   };
 
