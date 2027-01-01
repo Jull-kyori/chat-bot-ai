@@ -183,7 +183,7 @@ function ViewerSwitch({ file, zoom }: { file: PreviewFile; zoom: number }) {
     <>
       <div
         ref={scrollRef}
-        className="relative min-h-0 flex-1 overflow-auto bg-bg-chat"
+        className="relative min-h-0 flex-1 overflow-auto bg-bg-chat lg:rounded-b-2xl"
       >
         <div key={file.id} className="min-h-full">
           {content}
@@ -241,12 +241,12 @@ export function PreviewPanel() {
           animate={{ width: panelWidth, opacity: 1 }}
           exit={{ width: 0, opacity: 0 }}
           transition={panelDragging ? { duration: 0 } : { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-          className="preview-panel relative z-20 flex h-full shrink-0 border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] max-lg:overflow-hidden lg:relative lg:max-w-[min(52vw,calc(100vw-400px))]"
+          className="preview-panel relative z-20 flex h-full shrink-0 border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] max-lg:overflow-hidden lg:relative lg:max-w-[min(52vw,calc(100vw-400px))] lg:border-l-0 lg:bg-transparent lg:py-2 lg:pr-2"
           aria-label="Panel pratinjau berkas"
         >
-          <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat">
             {/* Baris Tab */}
-            <div className="flex items-center gap-1 border-b border-border-subtle bg-bg-surface/60 px-2 pt-2">
+            <div className="flex items-center gap-1 border-b border-border-subtle bg-bg-surface/40 px-2 pt-2 lg:bg-transparent">
               <div
                 role="tablist"
                 aria-label="Berkas yang dibuka"
@@ -260,7 +260,7 @@ export function PreviewPanel() {
                       className={cn(
                         "group flex max-w-[220px] shrink-0 items-center gap-1.5 rounded-t-xl border border-b-0 px-2.5 py-2 text-xs transition-colors",
                         isActive
-                          ? "border-border-subtle bg-bg-main text-text-primary"
+                          ? "border-border-subtle bg-bg-chat text-text-primary"
                           : "border-transparent text-text-secondary hover:bg-bg-elevated/50 hover:text-text-primary"
                       )}
                     >
