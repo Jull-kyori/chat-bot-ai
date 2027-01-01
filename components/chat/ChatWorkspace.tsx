@@ -795,7 +795,7 @@ function ChatWorkspaceInner({
               />
 
               {/* Chip Saran Cepat dengan animasi bertahap */}
-              <div className="mt-5 flex max-w-[780px] flex-wrap items-center justify-center gap-2">
+              <div className="mt-4 flex max-w-[920px] flex-wrap items-center justify-center gap-2">
                 {QUICK_PROMPTS.map((item, idx) => {
                   const Icon = item.icon;
                   return (
@@ -843,8 +843,8 @@ function ChatWorkspaceInner({
                 onOpenInPreview={handleOpenMessagePreview}
               />
 
-              <div className="shrink-0 bg-gradient-to-t from-bg-chat via-bg-chat/95 to-transparent px-4 pt-2 pb-4 sm:px-6 sm:pb-6">
-                <div className="mx-auto flex w-full max-w-[780px] flex-col items-center">
+              <div className="shrink-0 bg-gradient-to-t from-bg-chat via-bg-chat/95 to-transparent px-4 pt-2 pb-3 sm:px-6 sm:pb-4">
+                <div className="mx-auto flex w-full max-w-[920px] flex-col items-center">
                   <ChatInput
                     isStreaming={isStreaming}
                     onSend={handleSend}

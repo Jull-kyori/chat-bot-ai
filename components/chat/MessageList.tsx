@@ -144,7 +144,7 @@ export function MessageList({
   if (isLoadingChat) {
     return (
       <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-6" aria-busy="true" aria-label="Memuat percakapan">
-        <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6">
+        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
           <div className="flex justify-end">
             <div className="h-10 w-52 animate-pulse rounded-3xl bg-bg-elevated/70" />
           </div>
@@ -197,8 +197,8 @@ export function MessageList({
                     className={cn(
                       "block rounded-full transition-all duration-200",
                       isCurrent || isHovered
-                        ? "h-2 w-2 bg-text-primary shadow-[0_0_8px_rgba(255,255,255,0.45)]"
-                        : "h-1.5 w-1.5 bg-text-muted/45 hover:bg-text-secondary"
+                        ? "h-1.5 w-1.5 bg-accent-coral"
+                        : "h-1 w-1 bg-text-muted/40 hover:bg-text-secondary"
                     )}
                   />
                 </button>
@@ -238,9 +238,9 @@ export function MessageList({
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+        className="flex-1 overflow-y-auto px-4 py-5 sm:px-8"
       >
-        <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-6">
+        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-5 pb-4">
           {messages.map((msg, index) => {
             const isLastAssistant = msg.id === lastAssistantId;
             const previousUser =

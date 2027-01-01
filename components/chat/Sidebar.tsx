@@ -302,8 +302,8 @@ export function Sidebar({
                   className={cn(
                     "group relative flex items-center rounded-xl transition-colors",
                     isActive
-                      ? "bg-bg-elevated text-text-primary"
-                      : "text-text-secondary hover:bg-bg-elevated/55 hover:text-text-primary"
+                      ? "bg-bg-elevated/60 text-text-primary"
+                      : "text-text-secondary hover:bg-bg-elevated/35 hover:text-text-primary"
                   )}
                 >
                   {isEditing ? (

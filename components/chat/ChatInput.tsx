@@ -253,7 +253,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="chat-composer relative w-full max-w-[780px] rounded-3xl border border-border-subtle bg-bg-surface p-3.5 sm:p-4 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
+    <div className="chat-composer relative w-full max-w-[920px] rounded-3xl border border-border-subtle bg-bg-surface p-3 sm:p-3.5 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
       <input
         ref={fileInputRef}
         type="file"

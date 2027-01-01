@@ -83,7 +83,7 @@ html {
 
 @media (min-width: 1024px) {
   html {
-    font-size: 14.5px;
+    font-size: 13.75px;
   }
 }
 
@@ -201,7 +201,7 @@ body {
 
 @layer base {
   :where(a, button, input, textarea, [role="button"]):focus-visible {
-    outline: 2px solid var(--ring-focus);
+    outline: 1.5px solid color-mix(in srgb, var(--accent-coral) 45%, transparent);
     outline-offset: 2px;
   }
 }
