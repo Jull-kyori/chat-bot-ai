@@ -646,6 +646,7 @@ function ChatWorkspaceInner({
         isOpen={sidebarOpen}
         isMobileOpen={mobileOpen}
         activeChatId={activeChatId}
+        streamingChatId={isStreaming ? activeChatId : undefined}
         chats={chats}
         userName={resolvedUserName}
         userPlan={userPlan}

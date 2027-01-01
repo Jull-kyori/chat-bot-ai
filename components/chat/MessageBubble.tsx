@@ -225,16 +225,7 @@ function ThinkingIndicator({
             onClick={() => setManualOpen(!isExpanded)}
             className="group/think inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-normal text-text-muted transition-colors hover:bg-bg-elevated/60 hover:text-text-secondary cursor-pointer"
           >
-            {isThinking ? (
-              <span className="thinking-grid" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-            ) : (
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-coral/70" aria-hidden="true" />
-            )}
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent-coral/70" aria-hidden="true" />
             <span className={cn(isThinking && "thinking-shimmer")}>{label}</span>
             {isThinking && shownSeconds > 0 && (
               <span className="tabular-nums text-[11px] text-text-muted/75">
@@ -249,12 +240,6 @@ function ThinkingIndicator({
           </button>
         ) : (
           <div className="inline-flex items-center gap-2 py-1 text-[13px]">
-            <span className="thinking-grid" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
             <span className="thinking-shimmer font-normal">{label}</span>
             {shownSeconds >= 2 && (
               <span className="tabular-nums text-xs text-text-muted/70">

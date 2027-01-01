@@ -70,6 +70,7 @@ interface SidebarProps {
   isOpen: boolean;
   isMobileOpen: boolean;
   activeChatId?: string;
+  streamingChatId?: string;
   chats: SidebarChatItem[];
   userName?: string;
   userPlan?: string;
@@ -98,6 +99,7 @@ export function Sidebar({
   isOpen,
   isMobileOpen,
   activeChatId,
+  streamingChatId,
   chats,
   userName = "Faza",
   userPlan = "Free",
@@ -330,6 +332,19 @@ export function Sidebar({
                         <span className="truncate">{chat.title}</span>
                       </button>
 
+                      {streamingChatId === chat.id && !menuOpen && (
+                        <span
+                          className="thinking-grid mr-2.5 group-hover:hidden"
+                          title="AI sedang memproses"
+                          aria-label="AI sedang memproses"
+                        >
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      )}
+
                       <button
                         type="button"
                         aria-label={`Opsi untuk ${chat.title}`}
@@ -341,7 +356,9 @@ export function Sidebar({
                           "mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-opacity hover:bg-bg-elevated-hover hover:text-text-primary cursor-pointer",
                           menuOpen
                             ? "opacity-100"
-                            : "opacity-0 group-hover:opacity-100"
+                            : streamingChatId === chat.id
+                              ? "hidden group-hover:flex"
+                              : "opacity-0 group-hover:opacity-100"
                         )}
                       >
                         <MoreHorizontal className="h-4 w-4" />
