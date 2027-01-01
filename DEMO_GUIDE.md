@@ -53,8 +53,12 @@ Pengguna dapat memilih preset dari dropdown model di kolom chat atau menetapkan 
 
 ### E. Menu Tambah Konteks (`+`), Pengaturan & Workspace
 - **Menu `+` (Tambah Konteks):** pilih **Berkas**, **Gambar**, **Baca Tautan**, **Cari di Web**, **Ringkas Cepat**, atau toggle **Mode Berpikir**.
+- **Drag & Drop berkas:** seret gambar/PDF/DOCX/TXT/MD/CSV/JSON langsung ke area chat.
 - **Menu Profil & Pengaturan (`Ctrl + Shift + ,`):** kelola akun, ganti tema **Gelap / Terang**, reset ukuran panel, pilih preset default, bersihkan preferensi lokal, dan lihat informasi pembuat (**Tentang**).
-- **Aksi pada jawaban AI:** **Salin**, **Artefak** (simpan ke `/artifacts`), **`.md`** (unduh Markdown), **Buat ulang**, serta feedback suka/tidak suka.
+- **Aksi ringkas pada pesan:**
+  - Pesan AI: **Salin**, **Suka / Kurang tepat**, dan menu titik tiga (**`...`**) berisi **Lihat di pratinjau**, **Simpan ke Artefak**, **Unduh Markdown (.md)**, serta **Buat ulang jawaban**.
+  - Pesan pengguna: tombol pensil (muncul saat hover) untuk **edit pesan & kirim ulang**.
+- **Navigasi & Template:** *vertical dot navigator* di sisi kiri area chat dengan kartu preview saat di-hover (klik untuk lompat ke pesan), serta tombol **`Template`** untuk prompt cepat yang dapat ditambah sendiri.
 - **Halaman Workspace terintegrasi ke chat:**
   - **Proyek (`/projects`):** buat proyek dengan instruksi khusus dan langsung mulai chat sesuai konteks.
   - **Artefak (`/artifacts`):** simpan dokumen/slide/desain, pratinjau Markdown langsung, unduh `.md`, dan minta AI menyempurnakan.
