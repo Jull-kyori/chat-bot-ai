@@ -672,6 +672,16 @@ function ChatWorkspaceInner({
 
   const isEmptyChat = messages.length === 0 && !isLoadingChat;
 
+  // Sinkronkan judul tab browser dengan percakapan aktif
+  useEffect(() => {
+    const activeChat = activeChatId
+      ? chats.find((c) => c.id === activeChatId)
+      : undefined;
+    document.title = activeChat?.title
+      ? `${activeChat.title} · VerapritygurlAI`
+      : "VerapritygurlAI — Mitra Berpikir AI Anda";
+  }, [activeChatId, chats]);
+
   return (
     <div className="chat-shell relative flex h-screen w-full overflow-hidden bg-bg-main text-text-primary">
       <Sidebar

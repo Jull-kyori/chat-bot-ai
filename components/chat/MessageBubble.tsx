@@ -23,6 +23,8 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -452,6 +454,37 @@ export function MessageBubble({
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(message.content);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (isSpeaking && typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [isSpeaking]);
+
+  const toggleSpeak = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const cleanText = message.content
+      .replace(/```[\s\S]*?```/g, " Blok kode. ")
+      .replace(/[#*`>_~]/g, "")
+      .trim();
+    if (!cleanText) return;
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = "id-ID";
+    utterance.rate = 1.02;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
 
   const commitEdit = () => {
     const trimmed = editDraft.trim();
@@ -779,6 +812,23 @@ export function MessageBubble({
                           <span>Lihat di pratinjau</span>
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          toggleSpeak();
+                          setActionsMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-text-primary transition-colors hover:bg-bg-elevated cursor-pointer"
+                      >
+                        {isSpeaking ? (
+                          <VolumeX className="h-3.5 w-3.5 shrink-0 text-accent-coral" />
+                        ) : (
+                          <Volume2 className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
+                        )}
+                        <span>{isSpeaking ? "Hentikan suara" : "Dengarkan"}</span>
+                      </button>
 
                       <button
                         type="button"

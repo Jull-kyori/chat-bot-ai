@@ -272,6 +272,15 @@ export function ChatInput({
     });
   };
 
+  const dynamicPlaceholder =
+    attachments.length > 0
+      ? `Tanya apa saja tentang ${attachments.length} lampiran...`
+      : mode === "agent"
+        ? "Tanyakan apa saja, Agent bisa cari berita, baca link & menghitung..."
+        : mode === "cowork"
+          ? "Ceritakan pekerjaan atau tugas yang ingin disusun bersama..."
+          : placeholder;
+
   return (
     <div className="chat-composer relative w-full max-w-[920px] rounded-2xl border border-border-subtle bg-bg-surface p-2.5 sm:p-3 transition-colors focus-within:border-border-strong">
       <input
@@ -353,7 +362,7 @@ export function ChatInput({
           adjustHeight();
         }}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder}
+        placeholder={dynamicPlaceholder}
                 aria-label="Ketik pesan untuk VerapritygurlAI"
         className="max-h-[200px] min-h-[34px] w-full resize-none bg-transparent px-1.5 py-0.5 text-[13px] leading-relaxed text-text-primary placeholder:text-text-muted focus:outline-none"
       />
@@ -629,6 +638,13 @@ export function ChatInput({
               )}
             </AnimatePresence>
           </div>
+
+          {/* Indikator jumlah karakter halus saat mengetik pesan panjang */}
+          {value.length > 180 && (
+            <span className="hidden tabular-nums text-[10px] text-text-muted sm:inline">
+              {value.length.toLocaleString("id-ID")} kar
+            </span>
+          )}
 
           {/* Tombol Mikrofon + Chevron kecil */}
           <div className="inline-flex items-center rounded-xl border border-border-subtle/80 bg-bg-elevated/40">
