@@ -9,6 +9,7 @@ import {
   BookOpen,
   GraduationCap,
   Hash,
+  Keyboard,
   LogOut,
   Moon,
   Palette,
@@ -25,7 +26,7 @@ import { AI_MODELS, DEFAULT_MODEL_ID } from "@/lib/models";
 import { writeStoredWidth } from "@/lib/use-resizable-width";
 import { cn } from "@/lib/utils";
 
-type SettingsSection = "account" | "appearance" | "assistant" | "privacy" | "about";
+type SettingsSection = "account" | "appearance" | "assistant" | "shortcuts" | "privacy" | "about";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ const SECTIONS: Array<{
   { id: "account", label: "Akun", icon: User, keywords: "profil email paket keluar" },
   { id: "appearance", label: "Tampilan", icon: Palette, keywords: "tema gelap terang lebar sidebar panel" },
   { id: "assistant", label: "Asisten AI", icon: Sparkles, keywords: "model flash lite seimbang ringkas teknis kreatif" },
+  { id: "shortcuts", label: "Pintasan", icon: Keyboard, keywords: "shortcut keyboard ctrl shift enter escape" },
   { id: "privacy", label: "Privasi", icon: Shield, keywords: "data lokal cache kebijakan privasi" },
   { id: "about", label: "Tentang", icon: GraduationCap, keywords: "pembuat faza nim tugas sistem cerdas" },
 ];
@@ -397,6 +399,49 @@ export function SettingsModal({
                             </button>
                           );
                         })}
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {section === "shortcuts" && (
+                    <motion.div
+                      key="shortcuts"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                      className="space-y-4"
+                    >
+                      <div>
+                        <h3 className="text-base font-medium text-text-primary">
+                          Pintasan Keyboard
+                        </h3>
+                        <p className="mt-1 text-xs text-text-secondary">
+                          Navigasi lebih cepat tanpa perlu sering menyentuh mouse.
+                        </p>
+                      </div>
+
+                      <div className="divide-y divide-border-subtle/70 rounded-2xl border border-border-subtle bg-bg-main/40">
+                        {[
+                          { keys: "Ctrl + K", desc: "Cari riwayat percakapan" },
+                          { keys: "Ctrl + Shift + ,", desc: "Buka menu Pengaturan" },
+                          { keys: "Enter", desc: "Kirim pesan" },
+                          { keys: "Shift + Enter", desc: "Baris baru di kolom chat" },
+                          { keys: "Panah / Shift + Panah", desc: "Ubah lebar sidebar atau panel pratinjau (saat handle fokus)" },
+                          { keys: "Double-click handle", desc: "Reset lebar panel ke ukuran default" },
+                          { keys: "Ctrl + P", desc: "Cetak atau simpan percakapan sebagai PDF rapi" },
+                          { keys: "Escape", desc: "Tutup modal atau panel pratinjau" },
+                        ].map((row) => (
+                          <div
+                            key={row.keys}
+                            className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs"
+                          >
+                            <span className="text-text-secondary">{row.desc}</span>
+                            <kbd className="shrink-0 rounded-lg border border-border-subtle bg-bg-surface px-2 py-0.5 font-mono text-[11px] text-text-primary">
+                              {row.keys}
+                            </kbd>
+                          </div>
+                        ))}
                       </div>
                     </motion.div>
                   )}

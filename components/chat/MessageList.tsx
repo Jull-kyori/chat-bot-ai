@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, RotateCcw } from "lucide-react";
+import { AlertCircle, ArrowDown, RotateCcw } from "lucide-react";
 import { ChatMessage, MessageBubble } from "@/components/chat/MessageBubble";
 import { cn } from "@/lib/utils";
 import type { ChatAttachment } from "@/components/chat/ChatInput";
@@ -10,6 +10,7 @@ import type { ChatAttachment } from "@/components/chat/ChatInput";
 interface MessageListProps {
   messages: ChatMessage[];
   isStreaming: boolean;
+  isLoadingChat?: boolean;
   errorMessage?: string | null;
   onRetry?: () => void;
   onRegenerate?: () => void;
@@ -32,6 +33,7 @@ interface MessageTurn {
 export function MessageList({
   messages,
   isStreaming,
+  isLoadingChat = false,
   errorMessage,
   onRetry,
   onRegenerate,
@@ -46,6 +48,7 @@ export function MessageList({
   const prevCountRef = useRef(messages.length);
   const [activeTurn, setActiveTurn] = useState(0);
   const [hoveredTurn, setHoveredTurn] = useState<number | null>(null);
+  const [showScrollButton, setShowScrollButton] = useState(false);
 
   const turns = useMemo<MessageTurn[]>(() => {
     const grouped: MessageTurn[] = [];
@@ -68,6 +71,7 @@ export function MessageList({
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     stickToBottomRef.current = distanceFromBottom < 120;
+    setShowScrollButton(distanceFromBottom > 180);
 
     // Deteksi turn yang sedang terlihat untuk menyorot dot aktif
     const markers = el.querySelectorAll<HTMLElement>("[data-turn-index]");
@@ -127,13 +131,42 @@ export function MessageList({
     .reverse()
     .find((m) => m.role === "assistant")?.id;
 
+  const scrollToBottom = () => {
+    stickToBottomRef.current = true;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    setShowScrollButton(false);
+  };
+
+  if (isLoadingChat) {
+    return (
+      <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-6" aria-busy="true" aria-label="Memuat percakapan">
+        <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6">
+          <div className="flex justify-end">
+            <div className="h-10 w-52 animate-pulse rounded-3xl bg-bg-elevated/70" />
+          </div>
+          <div className="flex items-start gap-3.5">
+            <div className="mt-1 h-6 w-6 shrink-0 animate-pulse rounded-full bg-bg-elevated/70" />
+            <div className="flex-1 space-y-2.5">
+              <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-bg-elevated/60" />
+              <div className="h-3.5 w-full animate-pulse rounded-full bg-bg-elevated/50" />
+              <div className="h-3.5 w-2/3 animate-pulse rounded-full bg-bg-elevated/40" />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <div className="h-10 w-40 animate-pulse rounded-3xl bg-bg-elevated/60" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden">
       {/* Vertical dot navigator di sisi kiri dalam panel chat */}
       {turns.length > 0 && (
         <nav
           aria-label="Navigasi pesan"
-          className="relative z-20 hidden w-8 shrink-0 flex-col items-center justify-center gap-1.5 pl-2 lg:flex"
+          className="print:hidden relative z-20 hidden w-8 shrink-0 flex-col items-center justify-center gap-1.5 pl-2 lg:flex"
         >
           {turns.slice(-28).map((turn) => {
             const isCurrent = turn.index === activeTurn;
@@ -258,6 +291,25 @@ export function MessageList({
           <div ref={bottomRef} />
         </div>
       </div>
+
+      {/* Tombol mengambang "Ke bawah" saat pengguna scroll ke atas */}
+      <AnimatePresence>
+        {showScrollButton && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.92 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            onClick={scrollToBottom}
+            aria-label="Kembali ke pesan terbaru"
+            title="Ke bawah"
+            className="print:hidden absolute bottom-3 left-1/2 z-20 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-border-subtle bg-bg-surface/95 text-text-primary shadow-lg backdrop-blur-sm transition-colors hover:border-border-strong hover:bg-bg-elevated cursor-pointer"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

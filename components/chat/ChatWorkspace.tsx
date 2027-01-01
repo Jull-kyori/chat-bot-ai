@@ -111,6 +111,7 @@ function ChatWorkspaceInner({
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isLoadingChat, setIsLoadingChat] = useState(Boolean(initialChatId));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [incognito, setIncognito] = useState(false);
   const [lastModelId, setLastModelId] = useState(DEFAULT_MODEL_ID);
@@ -190,6 +191,8 @@ function ChatWorkspaceInner({
         }
       } catch {
         // Abaikan
+      } finally {
+        if (!cancelled) setIsLoadingChat(false);
       }
     }
     void loadChatMessages();
@@ -635,7 +638,7 @@ function ChatWorkspaceInner({
     }
   };
 
-  const isEmptyChat = messages.length === 0;
+  const isEmptyChat = messages.length === 0 && !isLoadingChat;
 
   return (
     <div className="chat-shell relative flex h-screen w-full overflow-hidden bg-bg-main text-text-primary">
@@ -819,6 +822,7 @@ function ChatWorkspaceInner({
               <MessageList
                 messages={messages}
                 isStreaming={isStreaming}
+                isLoadingChat={isLoadingChat}
                 errorMessage={errorMessage}
                 onRetry={handleRegenerate}
                 onRegenerate={handleRegenerate}

@@ -615,3 +615,47 @@ body {
 [data-theme="light"] .hljs-class .hljs-title {
   color: #953800;
 }
+
+/* Mode cetak / ekspor PDF percakapan yang bersih */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 12pt !important;
+  }
+
+  .chat-sidebar,
+  .chat-composer,
+  .preview-panel,
+  .msg-actions,
+  header,
+  .chat-shell::before,
+  .chat-shell::after {
+    display: none !important;
+  }
+
+  .chat-shell,
+  .chat-shell > div {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .user-bubble {
+    background: #f2f2f2 !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+  }
+
+  .namabot-prose,
+  .namabot-prose h1,
+  .namabot-prose h2,
+  .namabot-prose h3 {
+    color: #111111 !important;
+  }
+}
