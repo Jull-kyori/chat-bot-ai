@@ -339,9 +339,9 @@ export function ChatInput({
       />
 
       {/* Baris Bawah Kontrol */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 min-w-0">
         {/* Kiri: Menu Tambah Konteks (+) + Segmented Chat | Cowork | Agent */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="relative">
             <motion.button
               type="button"

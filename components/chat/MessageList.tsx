@@ -165,12 +165,12 @@ export function MessageList({
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div className="relative flex min-h-0 flex-1">
       {/* Vertical dot navigator di sisi kiri dalam panel chat */}
       {turns.length > 0 && (
         <nav
           aria-label="Navigasi pesan"
-          className="print:hidden relative z-20 hidden w-8 shrink-0 flex-col items-center justify-center gap-1.5 pl-2 lg:flex"
+          className="print:hidden relative z-20 hidden w-8 shrink-0 flex-col items-center justify-center gap-1.5 pl-2 xl:flex"
         >
           {turns.slice(-28).map((turn) => {
             const isCurrent = turn.index === activeTurn;

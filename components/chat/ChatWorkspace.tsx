@@ -94,7 +94,7 @@ function ChatWorkspaceInner({
   userPlan = "Free",
 }: ChatWorkspaceProps) {
   const router = useRouter();
-  const { openPreview } = usePreview();
+  const { openPreview, files: previewFiles } = usePreview();
   const { data: session } = useSession();
   const resolvedUserName =
     userName ||
@@ -439,6 +439,9 @@ function ChatWorkspaceInner({
   };
 
   const handlePreviewAttachment = (attachment: ChatAttachment) => {
+    if (typeof window !== "undefined" && window.innerWidth < 1380) {
+      setSidebarOpen(false);
+    }
     openPreview({
       name: attachment.name || "Lampiran",
       kind: detectPreviewKind(attachment.name, attachment.type),
@@ -456,6 +459,10 @@ function ChatWorkspaceInner({
       /[\\/:*?"<>|]/g,
       ""
     );
+    // Pada layar laptop sedang/kecil, tutup sidebar otomatis agar chat + pratinjau lega.
+    if (typeof window !== "undefined" && window.innerWidth < 1380) {
+      setSidebarOpen(false);
+    }
     openPreview({
       name: `${title}.md`,
       kind: "text",
@@ -666,7 +673,10 @@ function ChatWorkspaceInner({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:my-2 lg:mr-2 lg:ml-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat"
+        className={cn(
+          "relative flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out lg:my-2 lg:mr-2 lg:ml-2 lg:rounded-2xl lg:border lg:border-border-subtle/80 lg:bg-bg-chat",
+          previewFiles.length > 0 && "lg:min-w-[360px]"
+        )}
       >
         <AnimatePresence>
           {isDraggingFiles && (
@@ -717,7 +727,7 @@ function ChatWorkspaceInner({
           </div>
 
           {/* Badge Paket di Atas Tengah */}
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-bg-surface/85 px-3.5 py-1 text-xs text-text-secondary backdrop-blur-sm">
+          <div className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border-subtle bg-bg-surface/85 px-3 py-1 text-xs text-text-secondary backdrop-blur-sm">
             <span>Paket {userPlan}</span>
             <span>·</span>
             <Link

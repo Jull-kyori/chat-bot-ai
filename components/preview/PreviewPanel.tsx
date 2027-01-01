@@ -241,13 +241,10 @@ export function PreviewPanel() {
           animate={{ width: panelWidth, opacity: 1 }}
           exit={{ width: 0, opacity: 0 }}
           transition={panelDragging ? { duration: 0 } : { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-          className="preview-panel relative z-20 flex h-full shrink-0 border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] max-lg:overflow-hidden lg:relative"
+          className="preview-panel relative z-20 flex h-full shrink-0 border-l border-border-subtle bg-bg-main max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:w-full! max-lg:max-w-[100vw] max-lg:overflow-hidden lg:relative lg:max-w-[min(52vw,calc(100vw-400px))]"
           aria-label="Panel pratinjau berkas"
         >
-          <div
-            className="flex h-full min-w-0 flex-1 flex-col overflow-hidden max-lg:w-full!"
-            style={{ width: panelWidth }}
-          >
+          <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden">
             {/* Baris Tab */}
             <div className="flex items-center gap-1 border-b border-border-subtle bg-bg-surface/60 px-2 pt-2">
               <div
