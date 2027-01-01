@@ -253,7 +253,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="chat-composer relative w-full max-w-[920px] rounded-3xl border border-border-subtle bg-bg-surface p-3 sm:p-3.5 shadow-lg shadow-black/20 transition-colors focus-within:border-border-strong">
+    <div className="chat-composer relative w-full max-w-[920px] rounded-2xl border border-border-subtle bg-bg-surface p-2.5 sm:p-3 transition-colors focus-within:border-border-strong">
       <input
         ref={fileInputRef}
         type="file"
@@ -335,7 +335,7 @@ export function ChatInput({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
                 aria-label="Ketik pesan untuk VerapritygurlAI"
-        className="max-h-[200px] min-h-[44px] w-full resize-none bg-transparent px-1.5 py-1 text-sm sm:text-[15px] leading-relaxed text-text-primary placeholder:text-text-secondary focus:outline-none"
+        className="max-h-[200px] min-h-[34px] w-full resize-none bg-transparent px-1.5 py-0.5 text-[13px] leading-relaxed text-text-primary placeholder:text-text-muted focus:outline-none"
       />
 
       {/* Baris Bawah Kontrol */}

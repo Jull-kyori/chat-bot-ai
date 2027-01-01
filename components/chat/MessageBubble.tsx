@@ -554,7 +554,7 @@ export function MessageBubble({
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               )}
-              <div className="user-bubble rounded-3xl bg-bg-elevated px-4 py-2.5 text-sm sm:text-[15px] leading-relaxed text-text-primary shadow-sm">
+              <div className="user-bubble rounded-2xl bg-bg-elevated px-3.5 py-2 text-[13px] leading-relaxed text-text-primary">
                 <p className="whitespace-pre-wrap break-words">{message.content}</p>
               </div>
             </div>
@@ -572,7 +572,7 @@ export function MessageBubble({
       className="group flex w-full items-start gap-3.5"
     >
       <div className="mt-1 shrink-0">
-        <BrandLogo showText={false} iconSize={22} animated={isStreaming} />
+        <BrandLogo showText={false} iconSize={18} animated={isStreaming} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -586,7 +586,7 @@ export function MessageBubble({
         />
 
         {(message.content || !isStreaming) && (
-        <div className="namabot-prose text-sm sm:text-[15px] leading-relaxed text-text-primary">
+        <div className="namabot-prose text-[13px] leading-[1.62] text-text-primary">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeHighlight]}
