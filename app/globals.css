@@ -321,6 +321,46 @@ body {
   }
 }
 
+/* Indikator titik 2x2 minimalis saat AI sedang berpikir */
+.thinking-grid {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 4px);
+  grid-template-rows: repeat(2, 4px);
+  gap: 2.5px;
+  flex-shrink: 0;
+}
+
+.thinking-grid > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  opacity: 0.25;
+  animation: thinking-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.thinking-grid > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking-grid > span:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+.thinking-grid > span:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes thinking-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  35% {
+    opacity: 0.92;
+  }
+}
+
 /* Tombol aksi pesan AI: muncul saat pesan di-hover / difokus */
 .msg-actions {
   transition: opacity 180ms ease;
