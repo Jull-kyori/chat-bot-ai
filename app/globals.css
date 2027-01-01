@@ -147,6 +147,14 @@ body {
   color: #7f1d1d;
 }
 
+.warning-text {
+  color: #fcd34d;
+}
+
+[data-theme="light"] .warning-text {
+  color: #b45309;
+}
+
 .chat-shell::after {
   position: absolute;
   z-index: -1;

@@ -96,7 +96,7 @@ export const PLANS_BY_AUDIENCE: Record<PlanAudience, PlanTier[]> = {
       tagline: "Untuk tim produk dan engineering berkecepatan tinggi",
       price: "$125",
       priceNote: "per pengguna / bulan (penagihan tahunan)",
-      ctaLabel: "Coba NamaBot",
+      ctaLabel: "Coba VerapritygurlAI",
       footnote: "Termasuk akses coding agent prioritas",
       featuresTitle: "Semua yang ada di Team Standard, ditambah:",
       features: [

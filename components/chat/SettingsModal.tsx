@@ -261,7 +261,7 @@ export function SettingsModal({
                         <button
                           type="button"
                           onClick={() => signOut({ callbackUrl: "/login" })}
-                          className="inline-flex items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20 cursor-pointer"
+                          className="error-banner-btn inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-opacity hover:opacity-85 cursor-pointer"
                         >
                           <LogOut className="h-3.5 w-3.5" />
                           <span>Keluar dari akun</span>
@@ -476,7 +476,7 @@ export function SettingsModal({
                           <button
                             type="button"
                             onClick={handleClearLocalPrefs}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20 cursor-pointer"
+                            className="error-banner-btn inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Bersihkan</span>

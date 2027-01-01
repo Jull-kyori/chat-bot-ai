@@ -957,7 +957,7 @@ function CodePage() {
               spellCheck={false}
               value={active.content}
               onChange={(e) => update({ content: e.target.value })}
-              className="min-h-[440px] flex-1 resize-none bg-bg-card-dark p-5 font-mono text-[13px] leading-6 text-[#d6deeb] outline-none"
+              className="min-h-[440px] flex-1 resize-none bg-bg-card-dark p-5 font-mono text-[13px] leading-6 text-text-primary outline-none"
               aria-label="Editor kode"
             />
             <div className="border-t border-border-subtle px-4 py-2 text-[11px] text-text-muted">

@@ -687,7 +687,7 @@ export function ChatInput({
           )}
         </div>
       </div>
-      {voiceError && <p role="status" className="mt-2 px-1 text-xs text-amber-300">{voiceError}</p>}
+      {voiceError && <p role="status" className="warning-text mt-2 px-1 text-xs">{voiceError}</p>}
     </div>
   );
 }
